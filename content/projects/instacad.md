@@ -28,7 +28,7 @@ I want to describe a part to an agent and point at the face I mean, instead of d
 - **Keeping the server alive.** Model code runs in a separate worker process, so a crash or a hang in a model never takes the server down.
 - **One-command install.** It runs with uvx, and a public plugin marketplace installs it in Claude Code or Codex.
 
-I built it spec-first: about 30 specs, each with an independent Codex critique and a code review, about 500 Python unit tests and 117 Playwright browser tests. I test it on Windows and checked it live inside the Codex desktop app.
+I built it spec-first: more than 20 specs, each with an independent Codex critique and a code review, about 500 Python unit tests and 117 Playwright browser tests. I test it on Windows and checked it live inside the Codex desktop app.
 
 ## Install
 
