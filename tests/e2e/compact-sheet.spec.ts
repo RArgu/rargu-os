@@ -453,7 +453,8 @@ test("owner 2026-10-24: on the phone card each project item is one line @live", 
   await page.locator("#card button[aria-expanded]").tap();
   await expect(page.locator("#card nav [data-go]").first()).toBeVisible();
   const items = await cardItemLines(page);
-  expect(items).toHaveLength(5);
+  // 016: six projects (InstaCAD)
+  expect(items).toHaveLength(6);
   for (const i of items)
     expect(i, i.text).toMatchObject({ lines: 1, oneLine: true });
 });
@@ -720,7 +721,7 @@ test("R19 on a phone Tab into the windows: each focused title bar is below the b
       () => (document.activeElement as HTMLElement).dataset.win ?? "",
     );
     if (!win) continue;
-    // past Pentimento's controls: the next window (too wide for the phone
+    // past InstaCAD's controls (016): the next window (too wide for the phone
     // view at this zoom, so its bar is not checked)
     if (win === "crawler") break;
     seen.push(win);
@@ -736,7 +737,7 @@ test("R19 on a phone Tab into the windows: each focused title bar is below the b
     expect(ring[0]).toBe("solid");
     expect(ring[1]).toBeGreaterThanOrEqual(2 - 0.01);
   }
-  expect(seen).toEqual(["castlesiege", "castlewars", "pentimento"]);
+  expect(seen).toEqual(["castlesiege", "castlewars", "pentimento", "instacad"]);
   await expect(page.locator('[data-win="crawler"]')).toBeFocused();
 });
 

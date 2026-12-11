@@ -24,6 +24,7 @@ import { initToolEvents } from "./tool-events";
 import { initCaseStudies } from "./case-studies";
 import { mount as mountPentimento } from "./demos/pentimento";
 import * as castlewars from "./demos/castlewars";
+import * as instacad from "./demos/instacad";
 import * as crawler from "./demos/crawler";
 import * as insider from "./demos/insider";
 import { createVisibility } from "./demos/visibility";
@@ -197,6 +198,19 @@ seen.watch("castlewars", (s) => {
 cw.addEventListener("pointerdown", cwMount, { capture: true });
 cw.addEventListener("focusin", cwMount);
 $('[data-go="castlewars"]').addEventListener("click", cwMount);
+
+// spec 016 R5, R7: the InstaCAD recording. Its poster loads when the
+// window first comes near the view or is used; it plays only on Run, and
+// only while it is in the view and the tab is visible
+const ic = $('[data-win="instacad"]');
+instacad.mount(ic.querySelector(".demo-area")!, view.stop);
+seen.watch("instacad", (s) => {
+  if (s.eligible) instacad.load();
+  instacad.show(s.visible);
+});
+ic.addEventListener("pointerdown", instacad.load, { capture: true });
+ic.addEventListener("focusin", instacad.load);
+$('[data-go="instacad"]').addEventListener("click", instacad.load);
 
 // spec 006 R5: the crawler's rows show at once; it streams only while it is
 // in the view and the tab is visible

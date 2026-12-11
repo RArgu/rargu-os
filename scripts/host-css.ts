@@ -138,7 +138,9 @@ export function scopeCss(css: string, scope = HOST_ROOT): string {
 const HOST = "?host";
 
 export function hostCss(root = resolve(import.meta.dirname, "..")): Plugin {
-  const registry = resolve(root, REGISTRY.module);
+  // 016: Vite ids use "/" on Windows too; so do the rules below
+  const posix = (p: string) => p.replace(/\\/g, "/");
+  const registry = posix(resolve(root, REGISTRY.module));
   const appMain = new RegExp(
     `^src/apps/(${REGISTRY.apps.join("|")})/main\\.ts$`,
   );
@@ -156,7 +158,8 @@ export function hostCss(root = resolve(import.meta.dirname, "..")): Plugin {
       });
       if (!r || r.external) return r;
       const id = r.id.split("?")[0];
-      if (isHost || appMain.test(relative(root, id))) return `${id}${HOST}`;
+      if (isHost || appMain.test(posix(relative(root, id))))
+        return `${id}${HOST}`;
       return r;
     },
     transform(code, id) {

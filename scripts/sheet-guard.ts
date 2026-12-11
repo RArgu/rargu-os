@@ -24,7 +24,8 @@ export const SHEET_ENTRY = "index";
 /** 007 R3: true when the build input has the sheet's page. */
 export const hasSheetPage = (input: Rollup.InputOption | undefined): boolean =>
   (typeof input === "string" ? [input] : Object.values(input ?? {})).some(
-    (f) => f === SHEET_PAGE || f.endsWith(`/${SHEET_PAGE}`),
+    // 016: a Windows path has backslashes
+    (f) => f === SHEET_PAGE || f.replace(/\\/g, "/").endsWith(`/${SHEET_PAGE}`),
   );
 
 /** 007 R3: a build hook for the plugins that write into the sheet's page:
@@ -112,7 +113,9 @@ export function sheetGuard(
           this.error(
             `sheet-guard: no "${entry}" entry chunk (is the sheet's page missing from the build input?)`,
           );
-        const rel = (id: string) => relative(root, id.split("?")[0]);
+        // 016: posix separators on Windows too (the rules use "/")
+        const rel = (id: string) =>
+          relative(root, id.split("?")[0]).replace(/\\/g, "/");
         const appMain = new RegExp(
           `^src/apps/(${registry.apps.join("|")})/main\\.ts$`,
         );

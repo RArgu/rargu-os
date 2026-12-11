@@ -47,6 +47,18 @@ export const LAYOUT: Slot[] = [
     bar: "pentimento — the workflow it's built for",
   },
   {
+    // 016 R3: the free space at top right, 80 px past Pentimento (the gap
+    // between Castle Wars and Pentimento) and 40 px from the sheet's edge
+    id: "instacad",
+    x: 2400,
+    y: 80,
+    w: 560,
+    // the 16:9 video at the demo's width, the Run row and 12 px padding
+    h: 572,
+    demoH: 364,
+    bar: "instacad — agent + live viewer",
+  },
+  {
     id: "crawler",
     x: 400,
     y: 860,

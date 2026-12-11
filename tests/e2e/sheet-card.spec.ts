@@ -116,6 +116,8 @@ const HOMES: Record<string, Pt> = {
   castlesiege: [360, 100],
   castlewars: [1040, 140],
   pentimento: [1720, 80],
+  // 016 R3
+  instacad: [2400, 80],
   crawler: [400, 860],
   insider: [1160, 800],
   // 004 T2: mock v0.7's Quick tools rectangles

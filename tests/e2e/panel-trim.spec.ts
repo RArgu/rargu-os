@@ -212,7 +212,14 @@ test("015 R6.b each window description fits in two lines without the clamp", asy
   await open(page, 1440, 900, false);
   const list = await blurbs(page);
   expect(list.map((b) => b.win).sort()).toEqual(
-    ["castlesiege", "castlewars", "crawler", "insider", "pentimento"].sort(),
+    [
+      "castlesiege",
+      "castlewars",
+      "crawler",
+      "instacad",
+      "insider",
+      "pentimento",
+    ].sort(),
   );
   for (const b of list) expect(b.h, b.win!).toBeLessThanOrEqual(47);
 });
@@ -225,7 +232,7 @@ test.describe("without JavaScript", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(sheet());
     const list = await blurbs(page);
-    expect(list).toHaveLength(5);
+    expect(list).toHaveLength(6);
     for (const b of list) expect(b.h, b.win!).toBeLessThanOrEqual(47);
   });
 });

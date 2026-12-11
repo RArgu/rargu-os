@@ -47,7 +47,8 @@ function noTestModules(): Plugin {
       if (mode === "e2e") return;
       const bad = Object.values(bundle)
         .flatMap((c) => (c.type === "chunk" ? c.moduleIds : []))
-        .map((id) => relative(root, id.split("?")[0]))
+        // 016: posix separators on Windows too
+        .map((id) => relative(root, id.split("?")[0]).replace(/\\/g, "/"))
         .filter((id) => id.startsWith("tests/"));
       if (bad.length)
         this.error(

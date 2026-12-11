@@ -4,11 +4,13 @@ The personal site of Rodrigo Arguello at https://rargu.dev. It is one blueprint 
 zooms. Each project is a live window on the sheet, and the visitor can drag, throw and pin the windows. A small panel
 on the left gives the links (Resume, GitHub, LinkedIn, Email) and the list of windows.
 
-The sheet has eight windows:
+The sheet has nine windows:
 
 - **CastleSiege**: the owner's strategy game, with its real engine and bot.
 - **Castle Wars**: a sprite viewer for the auto-battler art (work in progress).
 - **Pentimento**: a scripted sketch (work in progress).
+- **InstaCAD**: the AI-native mini-CAD, shown by a short recording of the real viewer with a reenacted agent chat
+  (work in progress). The video loads only when the visitor presses Run.
 - **Focused Web Crawler** and **Insider Trading**: demos with simulated data.
 - **Paint**, **Music** (Tracker) and **Notes** (Writer): the quick tools.
 
@@ -56,7 +58,7 @@ generated file and is not committed.
 ```
 index.html             the sheet page: overlay card, viewport, minimap
 src/sheet/             the sheet: pan, zoom, minimap, window drag and throw, layout
-src/sheet/demos/       the demo windows: Castle Wars, Pentimento, crawler, insider
+src/sheet/demos/       the demo windows: Castle Wars, Pentimento, InstaCAD, crawler, insider
 src/sheet/host/        the app host: runs a hosted app inside a sheet window
 src/apps/castlesiege/  hosted app: CastleSiege (engine, bot, music)
 src/apps/paint/        hosted app: Paint
@@ -69,7 +71,7 @@ src/sdk/os.d.ts        the interface that the hosted apps are written against
 src/ui/                tokens, base styles, menus and widgets that the hosted apps use
 system/                read-only files for the hosted apps: themes, icons, songs, the demo song
 content/               the owner's content (identity, resume, projects, work, writing)
-public/                fonts, sheet images, _redirects, _headers, 404.html
+public/                fonts, sheet images and the InstaCAD recording, _redirects, _headers, 404.html
 scripts/               build plugins and generators (see below)
 tests/unit, tests/e2e  Vitest and Playwright tests
 ```

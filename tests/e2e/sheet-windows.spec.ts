@@ -513,7 +513,7 @@ test.describe("R9.a Home", () => {
     const q = await rest(page, "castlesiege");
     expect([q.x, q.y]).toEqual(HOME.castlesiege);
     // every window has one, named by its title
-    await expect(page.locator("[data-win] .bar button.home")).toHaveCount(8);
+    await expect(page.locator("[data-win] .bar button.home")).toHaveCount(9);
     await expect(
       page.getByRole("button", { name: "Send Notes home" }),
     ).toBeAttached();
@@ -948,7 +948,7 @@ test("009 R1.a will-change: transform while held, flying, wobbling and flying Ho
       ),
     );
   // the start view: no window has the hint
-  expect(await all()).toEqual(Array(8).fill("auto"));
+  expect(await all()).toEqual(Array(9).fill("auto"));
   // held, still, before any move
   await page.mouse.move(600, 112);
   await page.mouse.down();
@@ -984,12 +984,12 @@ test("009 R1.a will-change: transform while held, flying, wobbling and flying Ho
     );
     expect(h.slice(still), go).toEqual(Array(h.length - still).fill("auto"));
   }
-  expect(await all()).toEqual(Array(8).fill("auto"));
+  expect(await all()).toEqual(Array(9).fill("auto"));
   // after a zoom to 50 % and 160 %
   for (const z of [0.5, 1.6]) {
     await zoomTo(page, z, [0, 0]);
     await expect.poll(() => pending(page)).toBe(0);
-    expect(await all(), `zoom ${z}`).toEqual(Array(8).fill("auto"));
+    expect(await all(), `zoom ${z}`).toEqual(Array(9).fill("auto"));
   }
 });
 

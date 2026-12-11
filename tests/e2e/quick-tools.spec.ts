@@ -129,7 +129,7 @@ test.describe("004 T2 layout", () => {
         };
       }),
     );
-    expect(homes).toHaveLength(8);
+    expect(homes).toHaveLength(9);
     for (const id of TOOLS) {
       const { x, y, w, h, demoH } = APPROVED[id];
       expect(homes.find((r) => r.id === id)).toEqual({ id, x, y, w, h, demoH });

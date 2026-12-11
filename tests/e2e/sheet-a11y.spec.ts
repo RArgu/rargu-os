@@ -72,6 +72,8 @@ const HOMES: Record<string, Pt> = {
   castlesiege: [360, 100],
   castlewars: [1040, 140],
   pentimento: [1720, 80],
+  // 016 R3
+  instacad: [2400, 80],
   crawler: [400, 860],
   insider: [1160, 800],
   paint: [1920, 760],
@@ -308,7 +310,7 @@ for (const scheme of ["light", "dark"] as const) {
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     const seen: string[] = [];
     // running apps add their menu rows and controls (002): ~110 stops
-    for (let i = 0; i < 200 && seen.length < 8; i++) {
+    for (let i = 0; i < 200 && seen.length < Object.keys(HOMES).length; i++) {
       await page.evaluate(() =>
         (window as unknown as { __scrolls: number[][] }).__scrolls.splice(0),
       );

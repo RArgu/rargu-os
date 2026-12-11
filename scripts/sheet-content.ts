@@ -31,6 +31,7 @@ const ALLOWLIST = [
   ["castlesiege", "castlesiege"],
   ["castlewars", "castlewars"],
   ["pentimento", "pentimento"],
+  ["instacad", "instacad"],
   ["focused-web-crawler", "crawler"],
   ["polymarket-insider-trading", "insider"],
 ] as const;
@@ -354,9 +355,29 @@ export function insiderArea(demoH: number): string {
       <div class="wfoot"><span class="ins-t">t = ${HOURS - 1}h of ${HOURS}h</span><span>dot size = trade size</span></div>`;
 }
 
+// spec 016 R4, R5: the InstaCAD recording. No source and no poster in the
+// page: src/sheet/demos/instacad.ts sets the poster when the window is near
+// the view and the sources on the first Run. Without JS the state line stays.
+export const INSTACAD = {
+  poster: "/sheet/instacad-poster.webp",
+  webm: "/sheet/instacad-demo.webm",
+  mp4: "/sheet/instacad-demo.mp4",
+};
+/** 016 R4 (Codex #8): the clip in text, for screen readers. */
+export const INSTACAD_STEPS =
+  "The chat asks for a small rover: a chassis, four wheels, two axles, a bumper, a battery and a motor, with the battery and the motor bought. The agent writes rover.py, runs it (10 parts, all valid closed solids) and runs the print checks: 8 printed parts fit the bed, the battery and the motor stay out of the print. In the viewer the visitor picks the top face of the chassis and asks to make it 20 mm longer. The agent reads the pick with get_selection and sets chassis_length from 100 to 120 mm; the viewer shows the longer chassis and a new history entry.";
+export function instacadArea(demoH: number): string {
+  return `<div class="demo-area ic-demo" style="height:${demoH}px">
+        <div class="ic-stage"><video muted playsinline preload="none" width="1280" height="720" data-poster="${INSTACAD.poster}" data-webm="${INSTACAD.webm}" data-mp4="${INSTACAD.mp4}" aria-label="Recording: an agent builds a 10-part rover in InstaCAD, runs print checks, and makes the picked chassis face 20 mm longer" aria-describedby="ic-cap ic-desc"></video><p class="sr" id="ic-desc">${esc(INSTACAD_STEPS)}</p><p class="ic-state" role="status">The recording needs JavaScript.</p></div>
+        <div class="tb"><button type="button" class="ic-run" hidden><span aria-hidden="true">▶</span> Run the agent</button><span class="ic-cap" id="ic-cap">Reenacted chat · real InstaCAD viewer · no sound</span></div>
+      </div>
+      <div class="wfoot"><span>rover.py · 10 parts · print checks</span><span>chassis_length 100 → 120</span></div>`;
+}
+
 /** windows whose demo area is built (the rest are inert placeholders) */
 const DEMO: Record<string, (demoH: number) => string> = {
   castlewars,
+  instacad: instacadArea,
   crawler: crawlerArea,
   insider: insiderArea,
 };
@@ -402,7 +423,7 @@ function tabs(p: Project): string {
   return `<div class="tabs" role="tablist" aria-label="${esc(p.title)} view" hidden>${tab("demo", "Demo", true, false)}${hasTool(p) ? tab("try", "Try", false, true) : ""}${p.writeup ? tab("read", "Read", false, false) : ""}</div>`;
 }
 
-// R7 / R14: the eight windows at their home positions. The inline transform
+// R7 / R14: the nine windows at their home positions (016: InstaCAD). The inline transform
 // shows the layout without JS; windows.ts owns it after start. R9: each title
 // bar has a Home control.
 function windows(projects: Project[], email: [string, string] | null): string {

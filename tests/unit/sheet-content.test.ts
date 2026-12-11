@@ -102,12 +102,14 @@ function withTrap(): string {
 }
 
 describe("R14.a project allowlist", () => {
-  it("returns the five projects in order and never reads Whole-Plant Ice Cream", () => {
+  // 016 R3: InstaCAD after Pentimento
+  it("returns the six projects in order and never reads Whole-Plant Ice Cream", () => {
     const list = loadProjects(withTrap());
     expect(list.map((p) => p.id)).toEqual([
       "castlesiege",
       "castlewars",
       "pentimento",
+      "instacad",
       "crawler",
       "insider",
     ]);
@@ -175,11 +177,12 @@ describe("owner 2026-10-24: the optional short name", () => {
         /castlesiege\.md.*"short"/,
       );
     });
-  it("the five files have the mock's short names; titles stay full", () => {
+  it("the six files have the mock's short names; titles stay full", () => {
     expect(loadProjects(withTrap()).map((p) => [p.short, p.title])).toEqual([
       ["CastleSiege", "CastleSiege"],
       ["Castle Wars", "Castle Wars"],
       ["Pentimento", "Pentimento"],
+      ["InstaCAD", "InstaCAD"],
       ["Focused Crawler", "Generalized Focused Web Crawler"],
       ["Insider Trading", "Insider Trading Detection on Polymarket"],
     ]);
@@ -228,7 +231,7 @@ function identityWith(change: Record<string, unknown>): string {
 }
 
 describe("R7 / R14 window HTML", () => {
-  it("writes eight windows at home and escapes the text literally", async () => {
+  it("writes nine windows at home and escapes the text literally", async () => {
     const dir = withTrap();
     const file = join(dir, "castlesiege.md");
     writeFileSync(
@@ -242,7 +245,7 @@ describe("R7 / R14 window HTML", () => {
       projects: dir,
       emailFile: join(root, "tests/fixtures/sheet-content/email.json"),
     });
-    expect(src.match(/<section class="sheet-win"/g)).toHaveLength(8);
+    expect(src.match(/<section class="sheet-win"/g)).toHaveLength(9);
     expect(src).toContain("transform:translate(360px, 100px)");
     const title = "Siege &lt;i&gt;x&lt;/i&gt; &amp; &quot;y&quot; $' $&amp;";
     expect(src).toContain(`<h2>${title}</h2>`);

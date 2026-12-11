@@ -146,6 +146,7 @@ test("owner 2026-10-24: at 1440 × 900 each card project item is one line, with 
     "CastleSiege",
     "Castle Wars",
     "Pentimento",
+    "InstaCAD",
     "Focused Crawler",
     "Insider Trading",
   ]);
@@ -586,6 +587,8 @@ const TABLE: [string, number, number, number, number, number][] = [
   ["castlesiege", 360, 100, 620, 631, 427],
   ["castlewars", 1040, 140, 600, 522, 314],
   ["pentimento", 1720, 80, 600, 612, 404],
+  // 016 R3: InstaCAD at top right
+  ["instacad", 2400, 80, 560, 572, 364],
   ["crawler", 400, 860, 680, 499, 265],
   ["insider", 1160, 800, 680, 528, 320],
   // 004 T2: the Quick tools at mock v0.7's rectangles (owner, 2026-10-24)
@@ -653,11 +656,11 @@ test("R7.b the insider at home is inside the sheet and clear of the others", asy
   }
 });
 
-test("R7.b eight windows at the layout table's homes and sizes @live", async ({
+test("R7.b nine windows at the layout table's homes and sizes @live", async ({
   page,
 }) => {
   await open(page);
-  await expect(page.locator("[data-win]")).toHaveCount(8);
+  await expect(page.locator("[data-win]")).toHaveCount(9);
   for (const [id, x, y, w, h, demoH] of TABLE) {
     const win = page.locator(`[data-win="${id}"]`);
     await expect(win).toHaveAttribute("role", "region");

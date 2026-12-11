@@ -77,6 +77,7 @@ test.describe("013 R2 Expand and Restore", () => {
       "castlesiege",
       "castlewars",
       "pentimento",
+      "instacad",
       "crawler",
       "insider",
     ])
