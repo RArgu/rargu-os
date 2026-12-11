@@ -3,7 +3,7 @@ title: InstaCAD
 short: InstaCAD
 year: 2026
 stack: [Python, build123d, MCP, Three.js, JavaScript]
-links: [https://github.com/RArgu/InstaCAD]
+links: [https://github.com/ballista-dev/InstaCAD]
 status: in-progress
 summary: An AI-native mini-CAD. An agent writes build123d models through MCP; I pick faces and change sizes in a live viewer.
 ---
@@ -32,4 +32,4 @@ I built it spec-first: more than 20 specs, each with an independent Codex critiq
 
 ## Install
 
-In Claude Code: `claude plugin marketplace add RArgu/InstaCAD`, then `claude plugin install instacad@instacad`. Codex has the same two steps. The details are in the [repo](https://github.com/RArgu/InstaCAD).
+In Claude Code: `claude plugin marketplace add ballista-dev/InstaCAD`, then `claude plugin install instacad@instacad`. Codex has the same two steps. The details are in the [repo](https://github.com/ballista-dev/InstaCAD).

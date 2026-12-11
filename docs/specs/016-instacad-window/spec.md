@@ -64,7 +64,7 @@ with reasons. **Unverified** = not checked.
 ### Acceptance
 
 - **R1.a** Given the built page, the `instacad` window shows title `InstaCAD`, `2026`, status `In progress`, the
-  summary, five chips and one link `repo ↗` to `https://github.com/RArgu/InstaCAD`. The summary has at most 20 words
+  summary, five chips and one link `repo ↗` to `https://github.com/ballista-dev/InstaCAD` (amended 2026-12-11, owner: the public repo moved to ballista-dev). The summary has at most 20 words
   (015 R6.a) and the blurb fits two lines (015 R6.b).
 - **R2.a** Given the chips, each has `--chip-l`/`--chip-d` values; `build123d` has Python's values; every chip meets
   4.5:1 in both themes (014 R5 tests cover the new chips with no change).

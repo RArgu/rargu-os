@@ -75,7 +75,7 @@ test("016 R1.a the window shows the project text, chips and link @live", async (
   ]);
   await expect(w.locator(".meta a")).toHaveAttribute(
     "href",
-    "https://github.com/RArgu/InstaCAD",
+    "https://github.com/ballista-dev/InstaCAD",
   );
   await expect(w.locator(".ic-cap")).toHaveText(
     "Reenacted chat · real InstaCAD viewer · no sound",
