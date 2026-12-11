@@ -10,11 +10,16 @@ let el: HTMLElement;
 let reduce: ((e: { matches: boolean }) => void) | null;
 const calls: string[] = [];
 let refuse = false;
+/** a play() that settles later, as in a browser that is still loading */
+let deferred = false;
+let pending: { ok: () => void; no: (e: Error) => void } | null = null;
 
 beforeEach(() => {
   reduce = null;
   calls.length = 0;
   refuse = false;
+  deferred = false;
+  pending = null;
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: (_: string, f: (e: { matches: boolean }) => void) =>
@@ -33,6 +38,16 @@ beforeEach(() => {
     calls.push("play");
     if (refuse) return Promise.reject(new Error("NotAllowedError"));
     paused.set(this, false);
+    if (deferred)
+      return new Promise<void>((ok, no) => {
+        pending = {
+          ok: () => {
+            this.dispatchEvent(new Event("playing"));
+            ok();
+          },
+          no,
+        };
+      });
     this.dispatchEvent(new Event("playing"));
     return Promise.resolve();
   });
@@ -41,6 +56,8 @@ beforeEach(() => {
   ) {
     calls.push("pause");
     if (paused.get(this) === false) {
+      pending?.no(new Error("AbortError"));
+      pending = null;
       paused.set(this, true);
       this.dispatchEvent(new Event("pause"));
     }
@@ -259,5 +276,44 @@ describe("016 (Codex #1, #2) errors and pending starts", () => {
     show(true);
     press();
     expect(button().textContent).toBe("❚❚ Pause");
+  });
+});
+
+describe("016 Codex impl review #1 to #3: starts that settle later", () => {
+  it("leaving the view while it starts: it plays again when it comes back", async () => {
+    deferred = true;
+    mount(el);
+    show(true);
+    press();
+    show(false);
+    await flush();
+    expect(button().textContent).toBe("❚❚ Pause");
+    show(true);
+    expect(calls.filter((c) => c === "play")).toHaveLength(2);
+    pending!.ok();
+    await flush();
+    expect(video().paused).toBe(false);
+    expect(button().textContent).toBe("❚❚ Pause");
+    expect(status()).toBe("Playing");
+  });
+  it("reduced motion on while the rules hold it: it does not go on by itself", () => {
+    mount(el);
+    show(true);
+    press();
+    show(false);
+    reduce!({ matches: true });
+    show(true);
+    expect(video().paused).toBe(true);
+    expect(button().textContent).toBe("▶ Resume");
+  });
+  it("the status region says a rule pause and a load error", () => {
+    mount(el);
+    show(true);
+    press();
+    show(false);
+    expect(status()).toBe("Paused");
+    show(true);
+    video().dispatchEvent(new Event("error"));
+    expect(status()).toBe("The recording did not load.");
   });
 });

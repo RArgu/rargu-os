@@ -22,4 +22,5 @@ Ordered by dependency. Check a box only after its verification has run.
     `quick-tools.spec.ts`, `compact-sheet.spec.ts`, `panel-trim.spec.ts`, `readme-expand.spec.ts` and the others the
     full run named (ledger); `README.md`, `docs/specs/README.md`, the ledger
 - [x] **T5** Mock comparison (R14) and the Codex implementation review
-  - Verify: `docs/review/spec-016-mock-vs-build.md`, `docs/review/spec-016-impl-review-codex.md`
+  - Verify: `docs/review/spec-016-mock-vs-build.md`, `docs/review/spec-016-impl-review-codex.md` (8 findings, all
+    fixed), `docs/ledger/2026-12-11-spec-016.md`

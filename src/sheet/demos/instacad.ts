@@ -1,7 +1,9 @@
 // Spec 016 R4 to R10: the InstaCAD recording. Nothing plays while idle: the
 // poster loads when the window comes near the view (`load`), the video only
-// on the first Run. It plays only while the window is in the view and the
-// tab is visible (`show`). No timers: the state follows the media events.
+// on the first Run. No timers. Two facts decide playback: the visitor wants
+// it (`want`: Run or Resume sets it; Pause, the end, an error and reduced
+// motion clear it) and the window is shown (`show`: in the view, tab
+// visible). It plays only while both hold (Codex 016 impl #1).
 import "./instacad.css";
 import { REDUCE } from "../view";
 import { ownPresses } from "./press";
@@ -14,19 +16,15 @@ const LABEL: Record<State, [string, string]> = {
   ended: ["↺", "Run again"],
   error: ["↻", "Try again"],
 };
-const SAY: Partial<Record<State, string>> = {
-  playing: "Playing",
-  paused: "Paused",
-  ended: "Recording ended",
-};
+const FAILED = "The recording did not load.";
 
 let root: HTMLElement | null = null;
 let video: HTMLVideoElement | null = null;
 let off: AbortController | null = null;
 /** the window is in the view and the tab is visible */
 let visible = false;
-/** paused by the rules (out of view, hidden tab), to go on when they allow */
-let held = false;
+/** the mounted demo's rule: play or pause after a change */
+let sync: (() => void) | null = null;
 
 /** `stop` ends the view's motion when the button is pressed (001 R21). */
 export function mount(el: HTMLElement, stop?: () => void): void {
@@ -39,6 +37,7 @@ export function mount(el: HTMLElement, stop?: () => void): void {
   video = v;
   off = new AbortController();
   const { signal } = off;
+  // one status region for playing, paused, ended and errors
   const sr = document.createElement("p");
   sr.className = "sr ic-say";
   sr.setAttribute("role", "status");
@@ -47,27 +46,50 @@ export function mount(el: HTMLElement, stop?: () => void): void {
   line.textContent = "";
   line.hidden = true;
   button.hidden = false;
-  let state: State = "idle";
-  // `say`: announce the state (Playing only once the media plays)
-  const set = (s: State, say = true) => {
-    state = s;
+  let want = false;
+  let started = false;
+  let failed = false;
+  /** the clip played to its end */
+  let done = false;
+  /** the current play() call; an older one's result is ignored */
+  let attempt = 0;
+  const say = (text: string) => (sr.textContent = text);
+  const label = () => {
+    const s: State = failed
+      ? "error"
+      : want
+        ? "playing"
+        : done
+          ? "ended"
+          : started
+            ? "paused"
+            : "idle";
     const [icon, text] = LABEL[s];
     button.innerHTML = `<span aria-hidden="true">${icon}</span> `;
     button.append(text);
-    if (say) sr.textContent = SAY[s] ?? "";
-    line.hidden = s !== "error";
-    line.textContent = s === "error" ? "The recording did not load." : "";
+    line.hidden = !failed;
+    line.textContent = failed ? FAILED : "";
   };
-  set("idle");
-  // a play() refused by the browser (autoplay rules, a load error) leaves
-  // the paused state; the error event says the rest
-  const play = () => {
-    held = false;
-    v.play().catch(() => {
-      // unmounted meanwhile: nothing to update
-      if (!signal.aborted && state === "playing") set("paused");
-    });
+  sync = () => {
+    if (want && visible && !failed) {
+      if (v.paused) {
+        const n = ++attempt;
+        v.play().catch(() => {
+          // a later call, a pause by the rules, or unmount: not a refusal
+          if (n !== attempt || signal.aborted || !v.paused) return;
+          // the browser refused to play: the visitor presses again
+          want = false;
+          say("Paused");
+          label();
+        });
+      }
+    } else if (!v.paused) {
+      attempt++;
+      v.pause();
+    }
+    label();
   };
+  label();
   const sources = () => {
     if (v.querySelector("source")) return;
     for (const [type, key] of [
@@ -87,70 +109,63 @@ export function mount(el: HTMLElement, stop?: () => void): void {
   button.addEventListener(
     "click",
     () => {
-      if (state === "playing") {
-        // still waiting for the view: a pause has no media event
-        if (held && v.paused) {
-          held = false;
-          return set("paused");
-        }
-        return v.pause();
+      if (want) {
+        want = false;
+        return sync!();
       }
-      if (state === "error") {
+      if (failed) {
+        failed = false;
         for (const s of v.querySelectorAll("source")) s.remove();
-        set("idle");
       }
       sources();
-      if (state === "ended" || state === "idle") v.currentTime = 0;
-      // asked for while out of view: it starts when the window is seen
-      if (!visible) {
-        held = true;
-        return set("playing", false);
-      }
-      set("playing", false);
-      play();
+      if (!started || done) v.currentTime = 0;
+      started = want = true;
+      done = false;
+      // play() runs in the press when the window is shown
+      sync!();
     },
     { signal },
   );
-  v.addEventListener("playing", () => set("playing"), { signal });
+  v.addEventListener("playing", () => say("Playing"), { signal });
+  v.addEventListener("pause", () => !v.ended && !failed && say("Paused"), {
+    signal,
+  });
   v.addEventListener(
-    "pause",
+    "ended",
     () => {
-      if (!held && !v.ended && state !== "error") set("paused");
+      want = false;
+      done = true;
+      say("Recording ended");
+      label();
     },
     { signal },
   );
-  v.addEventListener("ended", () => set("ended"), { signal });
   // the last source failing means no source could play; an error on the
   // video itself is a fatal media error
   v.addEventListener(
     "error",
     (e) => {
-      if (e.target === v || e.target === v.querySelector("source:last-of-type"))
-        set("error");
+      if (e.target !== v && e.target !== v.querySelector("source:last-of-type"))
+        return;
+      failed = true;
+      want = false;
+      say(FAILED);
+      sync!();
     },
     { capture: true, signal },
   );
-  // R8: reduced motion turned on while it plays pauses it
+  // R8: reduced motion turned on stops it, also while the rules hold it, so
+  // it does not go on by itself (Codex 016 impl #2)
   matchMedia(REDUCE).addEventListener(
     "change",
     (e) => {
-      if (e.matches && !v.paused) {
-        held = false;
-        v.pause();
-      }
+      if (!e.matches || !want) return;
+      want = false;
+      sync!();
     },
     { signal },
   );
-  shown = (on) => {
-    visible = on;
-    if (!on && !v.paused) {
-      held = true;
-      v.pause();
-    } else if (on && held && state === "playing") play();
-  };
 }
-
-let shown: ((on: boolean) => void) | null = null;
 
 /** R5: the poster, when the window first comes near the view or is used. */
 export function load(): void {
@@ -160,22 +175,21 @@ export function load(): void {
 /** R7: in the view with the tab visible, or not. */
 export function show(on: boolean): void {
   visible = on;
-  shown?.(on);
+  sync?.();
 }
 
 export function unmount(): void {
+  off?.abort();
+  sync = null;
   if (video) {
-    held = false;
     video.pause();
     for (const s of video.querySelectorAll("source")) s.remove();
     video.removeAttribute("src");
     video.load();
   }
-  off?.abort();
   root?.querySelector(".ic-say")?.remove();
   root?.querySelector<HTMLElement>(".ic-run")?.setAttribute("hidden", "");
   off = null;
-  shown = null;
   video = null;
   root = null;
 }

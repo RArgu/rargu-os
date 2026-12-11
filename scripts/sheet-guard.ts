@@ -4,7 +4,7 @@
 // third-party module or resource URL in the entry's JS, CSS and HTML. Also
 // prints the entry's JS + CSS gzip size and fails above the budget.
 import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { Plugin, Rollup } from "vite";
 
@@ -24,8 +24,9 @@ export const SHEET_ENTRY = "index";
 /** 007 R3: true when the build input has the sheet's page. */
 export const hasSheetPage = (input: Rollup.InputOption | undefined): boolean =>
   (typeof input === "string" ? [input] : Object.values(input ?? {})).some(
-    // 016: a Windows path has backslashes
-    (f) => f === SHEET_PAGE || f.replace(/\\/g, "/").endsWith(`/${SHEET_PAGE}`),
+    // 016: a Windows path has backslashes (split only on the OS separator)
+    (f) =>
+      f === SHEET_PAGE || f.split(sep).join("/").endsWith(`/${SHEET_PAGE}`),
   );
 
 /** 007 R3: a build hook for the plugins that write into the sheet's page:
@@ -115,7 +116,7 @@ export function sheetGuard(
           );
         // 016: posix separators on Windows too (the rules use "/")
         const rel = (id: string) =>
-          relative(root, id.split("?")[0]).replace(/\\/g, "/");
+          relative(root, id.split("?")[0]).split(sep).join("/");
         const appMain = new RegExp(
           `^src/apps/(${registry.apps.join("|")})/main\\.ts$`,
         );

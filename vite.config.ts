@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { castlewarsFrames } from "./scripts/castlewars-frames.ts";
 import { hostResources } from "./scripts/host-resources.ts";
@@ -48,7 +48,7 @@ function noTestModules(): Plugin {
       const bad = Object.values(bundle)
         .flatMap((c) => (c.type === "chunk" ? c.moduleIds : []))
         // 016: posix separators on Windows too
-        .map((id) => relative(root, id.split("?")[0]).replace(/\\/g, "/"))
+        .map((id) => relative(root, id.split("?")[0]).split(sep).join("/"))
         .filter((id) => id.startsWith("tests/"));
       if (bad.length)
         this.error(

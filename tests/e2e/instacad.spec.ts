@@ -170,7 +170,10 @@ test("016 R6.a Pause, Resume, the end and Run again", async ({ page }) => {
   await expect(win(page).getByRole("status")).toHaveText("Recording ended");
   await button(page).click();
   await expect(button(page)).toHaveText("❚❚ Pause");
+  // from the start, and it plays (impl review #7)
   await expect.poll(() => time(page)).toBeLessThan(5);
+  const t0 = await time(page);
+  await expect.poll(() => time(page)).toBeGreaterThan(t0 + 0.3);
 });
 
 test("016 R10.a Enter on Run plays it; the focus stays and the window does not move", async ({
@@ -218,16 +221,18 @@ test("016 R7.a it pauses out of view or in a hidden tab and goes on after", asyn
 
 test.describe("016 R8.a reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
-  test("nothing plays by itself; Run plays; a live change pauses it", async ({
+  test("nothing plays by itself; a press on Run plays; a live change pauses it", async ({
     page,
   }) => {
     const requests = await open(page);
     await go(page, "instacad");
     await expect(button(page)).toHaveText("▶ Run the agent");
     await expect.poll(() => requests).toEqual(["instacad-poster.webp"]);
+    await page.waitForTimeout(500);
     expect(await paused(page)).toBe(true);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // a press is the visitor's choice: it plays with reduce on too
     await run(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => paused(page)).toBe(true);
     await expect(button(page)).toHaveText("▶ Resume");
@@ -329,4 +334,20 @@ test("016 R7.a (Codex #2, #3) Expand: it plays expanded with its controls in the
   await pent.locator(".bar .expand").click();
   await expect(pent).toHaveClass(/expanded/);
   await expect.poll(() => paused(page)).toBe(true);
+});
+
+test("016 R4.b (impl review #4) expanded in a short view (1280 × 400), the Run row stays inside the window", async ({
+  page,
+}) => {
+  await open(page);
+  await go(page, "instacad");
+  await win(page).locator(".bar .expand").click();
+  await expect(win(page)).toHaveClass(/expanded/);
+  await page.setViewportSize({ width: 1280, height: 400 });
+  const inside = await win(page).evaluate((w) => {
+    const b = w.getBoundingClientRect();
+    const r = w.querySelector(".ic-run")!.getBoundingClientRect();
+    return r.top >= b.top && r.bottom <= b.bottom + 0.5;
+  });
+  expect(inside).toBe(true);
 });

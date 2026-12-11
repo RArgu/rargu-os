@@ -1,6 +1,6 @@
 # 016: InstaCAD window (work sample with a recorded demo)
 
-**Status:** Approved (2026-12-11); critiqued (10 findings, 9 accepted, 1 partly) · **Owner approval:** 2026-12-11, see the approval record · **Gates needed:** none
+**Status:** Verified (local) 2026-12-11 (branch `spec-016-instacad`); approved 2026-12-11; critiqued (10 findings, 9 accepted, 1 partly); implementation review 8 findings, all fixed · **Owner approval:** 2026-12-11, see the approval record · **Gates needed:** none
 for the build (G-deploy and G-push stay with the owner)
 **Related:** 001 (layout table, R12 card list, R19 Tab order, R22 budget), 005 (Pentimento: the closest format, R3
 loading rule, R4 visibility, R6 Run button, R7 reduced motion), 013 (tabs: this window gets none), 014 (stack chip

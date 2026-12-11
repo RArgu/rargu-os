@@ -85,15 +85,17 @@
   padding: 3px 10px 2px;
 }
 /* Codex 016 #3: expanded, the video takes the height left over, so the Run
-   row and the footer stay in the window */
+   row and the footer stay in the window; in a very short view the demo
+   area scrolls instead of clipping the Run row (impl review #4) */
 .sheet-win.expanded .ic-demo {
   flex: 1 1 auto;
   height: auto !important;
   min-height: 0;
+  overflow-y: auto;
 }
 .sheet-win.expanded .ic-stage {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 80px;
 }
 .sheet-win.expanded .ic-stage video {
   width: 100%;

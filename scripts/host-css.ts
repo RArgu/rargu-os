@@ -9,7 +9,7 @@
 // resolve to `main.ts?host` (a module of its own for /next), and a `?host`
 // module's CSS imports resolve to `?host` CSS. Only CSS changes: the apps'
 // other modules stay shared.
-import { relative, resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { REGISTRY } from "./sheet-guard.ts";
 
@@ -139,7 +139,7 @@ const HOST = "?host";
 
 export function hostCss(root = resolve(import.meta.dirname, "..")): Plugin {
   // 016: Vite ids use "/" on Windows too; so do the rules below
-  const posix = (p: string) => p.replace(/\\/g, "/");
+  const posix = (p: string) => p.split(sep).join("/");
   const registry = posix(resolve(root, REGISTRY.module));
   const appMain = new RegExp(
     `^src/apps/(${REGISTRY.apps.join("|")})/main\\.ts$`,
