@@ -32,7 +32,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run site:build`; `npm run site:e2e` (`page.spec.ts`)
   - Files: `site/page.html`, `site/build-page.ts`, `site/src/site.css`, `site/src/layout.ts`, `site/src/email.ts`,
     `playwright.site.config.ts`, `tests/site-e2e/page.spec.ts`
-- [ ] **T4** Camera, pan, zoom, grid, start view (R6, R7, R8, R12, R15.a camera part, R3.a script error)
+- [x] **T4** Camera, pan, zoom, grid, start view (R6, R7, R8, R12, R15.a camera part, R3.a script error)
   - Acceptance: R3.a (the script throws), R6.a to R6.f, R7.a, R7.b, R8.a, R12.a, R15.a (camera moves and glide)
   - Verify: `npm test` (`camera.test.ts`); `npm run site:e2e` (`camera.spec.ts`)
   - Files: `site/src/camera.ts`, `site/src/main.ts`, `site/src/gestures.ts`, `tests/unit/site/camera.test.ts`,

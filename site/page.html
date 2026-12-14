@@ -19,7 +19,7 @@
         <button type="button" id="reset">↺ Reset page</button>
       </div>
     </aside>
-    <main id="vp" aria-label="Sheet">
+    <main id="vp" aria-label="Sheet" tabindex="-1">
       <div id="world">
         <!-- windows -->
         <div class="titleblock" aria-hidden="true">
@@ -32,6 +32,14 @@
         </div>
       </div>
     </main>
+    <div class="mapbox">
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zOut" aria-label="Zoom out">−</button>
+        <output id="zPct">100%</output>
+        <button type="button" id="zIn" aria-label="Zoom in">+</button>
+        <button type="button" id="zFit" aria-label="Zoom to fit">fit</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

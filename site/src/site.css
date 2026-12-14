@@ -126,10 +126,24 @@ html:not(.sheet) body,
     24px 24px,
     24px 24px;
 }
+html.sheet,
+.sheet body {
+  overflow: clip;
+  overscroll-behavior: none;
+}
 .sheet #vp {
   position: fixed;
   inset: 0;
   overflow: clip;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet #vp.panning {
+  cursor: grabbing;
+}
+/* R13: a captured contact must stay on the sheet across an iframe. */
+#vp.panning iframe {
+  pointer-events: none;
 }
 .sheet #world {
   position: relative;
@@ -182,6 +196,7 @@ html:not(.sheet) body,
   translate: var(--x) var(--y);
   height: var(--h);
   overflow: clip;
+  cursor: auto;
 }
 .bar {
   display: flex;
@@ -336,7 +351,9 @@ html:not(.sheet) body,
   display: flex;
   flex-direction: column;
 }
-.sheet .rail {
+/* R3: measure the panel alone before the sheet starts. */
+.sheet .rail,
+.rail.measuring {
   position: fixed;
   margin: 0;
   z-index: 5000;
@@ -461,23 +478,67 @@ html:not(.sheet) body,
 .railtoggle {
   display: none;
 }
+.mapbox {
+  display: none;
+}
+.sheet .mapbox {
+  display: block;
+  position: fixed;
+  z-index: 5000;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 200px;
+  border: 2px solid var(--outline);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--paper);
+}
+.zoom {
+  display: flex;
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+.zoom button {
+  cursor: pointer;
+  padding: 2px 9px 1px;
+  border: 0;
+  border-right: 2px solid var(--outline);
+  background: none;
+}
+.zoom button:last-child {
+  border-right: 0;
+  border-left: 2px solid var(--outline);
+}
+.zoom button:focus-visible {
+  outline-offset: -2px;
+}
+.zoom output {
+  flex: 1;
+  text-align: center;
+  padding: 2px 0 1px;
+  font-variant-numeric: tabular-nums;
+}
 @media (hover: hover) {
   .cta a:hover {
     box-shadow: 3px 3px 0 var(--shadow);
   }
-  .index button:hover {
+  .index button:hover,
+  .zoom button:hover {
     background: var(--chip);
   }
 }
 
 @media (max-width: 760px) {
+  .sheet .mapbox {
+    width: 140px;
+  }
   .rail {
     width: auto;
     margin: 16px;
     padding: 10px 14px;
     gap: 10px;
   }
-  .sheet .rail {
+  .sheet .rail,
+  .rail.measuring {
     right: max(16px, env(safe-area-inset-right, 0px));
   }
   .rail::before {
@@ -493,10 +554,12 @@ html:not(.sheet) body,
     justify-content: space-between;
     gap: 10px;
   }
-  .sheet .railtoggle {
+  .sheet .railtoggle,
+  .measuring .railtoggle {
     display: block;
   }
-  .sheet .rail:not(.open) .more {
+  .sheet .rail:not(.open) .more,
+  .rail.measuring .more {
     display: none;
   }
   .cta {
