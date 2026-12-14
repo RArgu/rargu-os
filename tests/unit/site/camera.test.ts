@@ -70,7 +70,11 @@ it("R6, R15 glide decays over 0.18 s and stops at the same point at any frame ra
 });
 
 it("R12 starts at 100% or fits CastleSiege on a small desktop", () => {
-  expect(startView(castle, desktop, false).z).toBe(1);
+  const start = startView(castle, desktop, false);
+  expect(start.z).toBe(1);
+  expect(toScreen(start, castle)).toEqual({ x: 214, y: 48 });
+  const tight = { ...desktop, w: castle.w + 23 };
+  expect(startView(castle, tight, false)).toEqual(fit(castle, tight, 1));
   const small = startView(castle, { ...desktop, w: 571, h: 676 }, false);
   expect(small.z).toBeCloseTo(571 / 620);
   expect(toScreen(small, castle).x).toBeCloseTo(190);

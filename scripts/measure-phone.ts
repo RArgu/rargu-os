@@ -2,10 +2,14 @@
 // USB: adb forward tcp:9222 localabstract:chrome_devtools_remote
 //      adb reverse tcp:4174 tcp:4174
 import { parseArgs } from "node:util";
-import { chromium, type CDPSession, type Page } from "@playwright/test";
-import { is60Hz, misses, transitionMode } from "./measure.ts";
+import { pathToFileURL } from "node:url";
+import type { CDPSession, Page } from "@playwright/test";
+import { is60Hz, misses, runSummary, transitionMode } from "./measure.ts";
 
+const cli =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 const { values } = parseArgs({
+  args: cli ? process.argv.slice(2) : [],
   options: {
     dry: { type: "boolean" },
     url: { type: "string", default: "http://localhost:4174" },
@@ -132,7 +136,7 @@ async function play(page: Page, session: CDPSession, path: Point[][]) {
   await touch("touchEnd", []);
 }
 
-async function record(page: Page, session: CDPSession, path: Point[][]) {
+export async function record(page: Page, session: CDPSession, path: Point[][]) {
   const stop = await page.evaluateHandle(async (tap) => {
     const transitions = { started: 0, finished: 0 };
     const start = document.startViewTransition;
@@ -167,11 +171,16 @@ async function record(page: Page, session: CDPSession, path: Point[][]) {
       return { press, frames, transitions };
     };
   }, path.length === 1);
-  await play(page, session, path);
-  // R14: include the 240 ms slide and its final paint.
-  if (path.length === 1) await page.waitForTimeout(600);
-  await page.evaluate(() => new Promise(requestAnimationFrame));
-  return stop.evaluate((finish) => finish());
+  let sample;
+  try {
+    await play(page, session, path);
+    // R14: include the 240 ms slide and its final paint.
+    if (path.length === 1) await page.waitForTimeout(600);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  } finally {
+    sample = await stop.evaluate((finish) => finish());
+  }
+  return sample;
 }
 
 type State = Awaited<ReturnType<typeof state>>;
@@ -219,9 +228,7 @@ async function measure(page: Page) {
     `${values.dry ? "Dry" : "Phone"} idle refresh interval: ${idle.toFixed(2)} ms`,
   );
   if (!is60Hz(idle)) throw new Error("Expected 60 Hz (16.7 ms ± 10%)");
-  let passed = 0,
-    instant = 0,
-    instantPassed = 0;
+  const runs = [];
   for (let run = 1; run <= 3; run++) {
     for (const action of actions) {
       const label = `${action} ${run}/3`;
@@ -250,10 +257,7 @@ async function measure(page: Page) {
         const mode = tap ? transitionMode(before, transitions) : "";
         const limit = tap ? 2 : 0;
         const ok = !reason && missed <= limit && late === 0;
-        if (mode === "instant") {
-          instant++;
-          if (ok) instantPassed++;
-        } else if (ok) passed++;
+        runs.push({ mode, ok });
         console.log(
           `${ok ? "PASS" : "FAIL"} ${label}${mode ? " " + mode : ""}: ${frames.length} frames, ${missed} missed, ${late} after 100 ms${reason ? ", " + reason : ""}`,
         );
@@ -262,28 +266,34 @@ async function measure(page: Page) {
       }
     }
   }
-  const total = 3 * actions.length - instant;
+  const { total, passed, instant, instantPassed, exitCode } = runSummary(
+    3 * actions.length,
+    runs,
+  );
   console.log(`${passed}/${total} runs passed`);
   if (instant) console.log(`${instantPassed}/${instant} instant runs passed`);
-  if (passed !== total || instantPassed !== instant) process.exitCode = 1;
+  process.exitCode = exitCode;
 }
 
-const browser = values.dry
-  ? await chromium.launch()
-  : await chromium.connectOverCDP(values.cdp);
-try {
-  const page = values.dry
-    ? await browser.newPage({
-        viewport: { width: 390, height: 844 },
-        isMobile: true,
-        hasTouch: true,
-      })
-    : await browser.contexts()[0].newPage();
+if (cli) {
+  const { chromium } = await import("@playwright/test");
+  const browser = values.dry
+    ? await chromium.launch()
+    : await chromium.connectOverCDP(values.cdp);
   try {
-    await measure(page);
+    const page = values.dry
+      ? await browser.newPage({
+          viewport: { width: 390, height: 844 },
+          isMobile: true,
+          hasTouch: true,
+        })
+      : await browser.contexts()[0].newPage();
+    try {
+      await measure(page);
+    } finally {
+      await page.close();
+    }
   } finally {
-    await page.close();
+    await browser.close();
   }
-} finally {
-  await browser.close();
 }

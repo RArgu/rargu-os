@@ -91,14 +91,21 @@ export function checkSize(dir: string) {
   return total;
 }
 
-export function checkBuild(root: string) {
+export function checkBuild(root: string, remove = rmSync) {
   const dir = resolve(root, "dist-site");
   try {
     checkEmail(dir);
     checkSize(dir);
   } catch (error) {
     // R4: a separate preview must not serve rejected files.
-    rmSync(dir, { recursive: true, force: true });
+    try {
+      remove(dir, { recursive: true, force: true });
+    } catch (cleanup) {
+      throw new AggregateError(
+        [error, cleanup],
+        `${error}. Could not remove ${dir}: ${cleanup}`,
+      );
+    }
     throw error;
   }
 }

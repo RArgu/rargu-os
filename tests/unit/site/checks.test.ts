@@ -44,6 +44,17 @@ it.each(["@", "&#64;", "&#x40;", "%40"])(
   },
 );
 
+it("R4.a keeps the rejection and reports a cleanup failure", () => {
+  writeFileSync(join(dir, "index.html"), "test@example.invalid");
+  const remove = vi.fn(() => {
+    throw new Error("EBUSY");
+  });
+  expect(() => checkBuild(root, remove)).toThrow(
+    /email LEAK.*index\.html.*EBUSY/,
+  );
+  expect(remove).toHaveBeenCalledWith(dir, { recursive: true, force: true });
+});
+
 it("counts each initial file once, including static imports and preloads", () => {
   writeFileSync(
     join(dir, "index.html"),

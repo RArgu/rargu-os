@@ -134,6 +134,21 @@ function start(signal: AbortSignal) {
   function resize() {
     const previous = view;
     view = measure();
+    // R7, R2-2: cache control boxes in sheet pixels for keyboard moves.
+    for (const { el, controls, w } of boxes) {
+      if (el.hasAttribute("popover")) continue;
+      const outer = el.getBoundingClientRect();
+      const scale = w / outer.width;
+      for (const control of el.querySelectorAll("button, a")) {
+        const r = control.getBoundingClientRect();
+        controls.set(control, {
+          x: (r.x - outer.x) * scale,
+          y: (r.y - outer.y) * scale,
+          w: r.width * scale,
+          h: r.height * scale,
+        });
+      }
+    }
     if (atStart) camera = view.start;
     if (
       view.w !== previous.w ||
@@ -183,7 +198,7 @@ function start(signal: AbortSignal) {
     map.release();
     sheet.stop();
   }
-  expand(boxes, sheet, stopInput, reduce, signal);
+  expand(boxes, sheet, stopInput, reduce, signal, wins.reveal);
   const mark = panel(
     card,
     boxes,

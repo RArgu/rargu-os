@@ -31,13 +31,28 @@ export function transitionMode(
   }: { reducedMotion: boolean; viewTransitions: boolean },
   { started, finished }: { started: number; finished: number },
 ) {
-  if (reducedMotion || !viewTransitions) {
+  if (reducedMotion) {
     if (started) throw new Error("Unexpected View Transition");
     return "instant";
   }
+  if (!viewTransitions) throw new Error("View Transitions unavailable");
   if (!started || finished !== started)
     throw new Error(
       `View Transitions: ${started} started, ${finished} finished`,
     );
   return "animated";
+}
+
+export function runSummary(
+  expected: number,
+  runs: { mode: string; ok: boolean }[],
+) {
+  const instantRuns = runs.filter((r) => r.mode === "instant");
+  const instant = instantRuns.length;
+  const instantPassed = instantRuns.filter((r) => r.ok).length;
+  const passed = runs.filter((r) => r.ok).length - instantPassed;
+  // Go/no-go 1: an action that threw still counts toward the required runs.
+  const total = expected - instant;
+  const exitCode = passed === total && instantPassed === instant ? 0 : 1;
+  return { total, passed, instant, instantPassed, exitCode };
 }

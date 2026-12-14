@@ -80,7 +80,7 @@ export function loadProjects(dir = projects, table = loadColours()) {
         : fail(field);
     };
     const list = (field: string) => {
-      const v = meta[field] ?? [];
+      const v = meta[field];
       return Array.isArray(v) ? v : fail(field);
     };
     const stack = list("stack");

@@ -1,4 +1,4 @@
-import { fit, toScreen, toSheet, type Point } from "./camera.ts";
+import { fit, toScreen, toSheet, type Box, type Point } from "./camera.ts";
 import { tapLimit, type Sheet } from "./gestures.ts";
 import { inApp } from "./live.ts";
 
@@ -13,6 +13,7 @@ export function windowBoxes(world: HTMLElement) {
     return {
       el,
       button,
+      controls: new Map<Element, Box>(),
       tool: button.classList.contains("app"),
       home,
       ...home,
@@ -61,7 +62,20 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     win.el.style.zIndex = String(++top);
   }
 
-  // R17: showing the whole region also reveals its controls without measuring them.
+  // R2-2: only the focused control needs to clear the map during a keyboard move.
+  function focusCovered(win: Win, p: Point, z: number) {
+    const map = sheet.view.mapbox;
+    const control = win.controls.get(document.activeElement!);
+    const x = p.x + (control?.x ?? win.w / 2) * z;
+    const y = p.y + (control?.y ?? win.h / 2) * z;
+    return (
+      x < map.right &&
+      y < map.bottom &&
+      x + (control?.w ?? 0) * z > map.left &&
+      y + (control?.h ?? 0) * z > map.top
+    );
+  }
+
   function reveal(win: Win, reason: "focus" | "move" | "navigate") {
     sheet.stop();
     const { free, mapbox } = sheet.view;
@@ -83,7 +97,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       p.y < y ||
       p.x + win.w * z > x + w ||
       p.y + win.h * z > y + h ||
-      (reason === "focus" && covered(p.x, p.y, z))
+      (reason === "move" ? focusCovered(win, p, z) : covered(p.x, p.y, z))
     ) {
       const max = reason === "navigate" ? 1 : z;
       const next = fit(win, target, max);
@@ -109,7 +123,15 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       },
       { signal },
     );
-    el.querySelector(".home")!.addEventListener("click", reset, { signal });
+    el.querySelector<HTMLButtonElement>(".home")!.addEventListener(
+      "click",
+      (e) => {
+        reset();
+        if (!e.detail && document.activeElement === e.currentTarget)
+          reveal(win, "move");
+      },
+      { signal },
+    );
     el.querySelector(".bar")!.addEventListener(
       "dblclick",
       (e) => {
@@ -164,6 +186,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
 
   return {
     render,
+    reveal,
     go(win: Win) {
       reveal(win, "navigate");
       if (document.activeElement === win.el) front(win);

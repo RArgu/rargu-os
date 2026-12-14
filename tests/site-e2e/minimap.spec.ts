@@ -118,22 +118,55 @@ async function dragFar(page: Page) {
   near((insta.x - dragged.x) / dragged.z, 7400);
 }
 
-test("R9.e, R17 Home keeps the focused control in view after a 5,000 px drag", async ({
+for (const key of ["Home", "Enter", "Space"]) {
+  test(`R9.e, R17 ${key} on Home keeps focus in view after a 5,000 px drag`, async ({
+    page,
+  }) => {
+    await dragFar(page);
+    const win = page.locator('[data-win="instacad"]');
+    const home = win.locator(".home");
+    await home.focus();
+    await frame(page);
+    // The camera fit can leave a window edge a fraction of a pixel past the view.
+    await expect(home).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press(key);
+    await frame(page);
+    await expect(home).toBeFocused();
+    await expect(home).toBeInViewport({ ratio: 0.99 });
+    await expect(win).toBeInViewport({ ratio: 0.99 });
+    await expect(win).toHaveCSS("translate", "2400px 80px");
+  });
+}
+
+test("R17 Alt + Down keeps the focused Home button clear of the minimap", async ({
   page,
 }) => {
-  await dragFar(page);
-  const win = page.locator('[data-win="instacad"]');
+  test.skip(page.viewportSize()!.width !== 1280, "1280 × 800 desktop");
+  const win = page.locator('[data-win="castlesiege"]');
   const home = win.locator(".home");
-  await home.focus();
+  await wheel(page, { ctrlKey: true, deltaY: 100 * Math.log(5) });
   await frame(page);
-  // The camera fit can leave a window edge a fraction of a pixel past the view.
-  await expect(home).toBeInViewport({ ratio: 0.99 });
-  await page.keyboard.press("Home");
+  const box = (await win.boundingBox())!;
+  await wheel(page, { deltaX: box.x - 1100, deltaY: box.y - 510 });
+  await home.focus();
+  const start = await camera(page);
+  expect(start.z).toBeCloseTo(0.2, 5);
+  near((await win.boundingBox())!.y, 510);
+  // R2-2: the bottom of the window crosses the map before the button does.
+  for (let i = 0; i < 25; i++) await page.keyboard.press("Alt+ArrowDown");
+  expect(await camera(page)).toEqual(start);
+  near((await win.boundingBox())!.y, 630);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Alt+ArrowDown");
   await frame(page);
   await expect(home).toBeFocused();
-  await expect(home).toBeInViewport({ ratio: 0.99 });
-  await expect(win).toBeInViewport({ ratio: 0.99 });
-  await expect(win).toHaveCSS("translate", "2400px 80px");
+  expect(
+    await home.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el
+      );
+    }),
+  ).toBe(true);
 });
 
 async function readMap(page: Page) {

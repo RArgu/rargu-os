@@ -19,7 +19,7 @@
 // Kept apart from the 001 table (tests/unit/sheet-content.test.ts) for now.
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, posix, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -443,7 +443,7 @@ function cssOrder(entry = "src/sheet/main.ts"): string[] {
       /^\s*import\s+(?!type\b)(?:[^"';]*?\bfrom\s+)?["']([^"']+)["']/gm,
     )) {
       if (!spec.startsWith(".")) continue;
-      const to = join(file, "..", spec);
+      const to = posix.join(file, "..", spec);
       if (to.endsWith(".css")) {
         if (!seen.has(to)) out.push(to);
         seen.add(to);

@@ -23,12 +23,33 @@ afterEach(() => {
   rmSync(dir, { recursive: true });
 });
 
-it("R1.b names the project file and the missing summary", () => {
-  writeFileSync(
-    join(dir, "castlesiege.md"),
-    "---\ntitle: Siege\nyear: 2026\nstatus: playable\n---\n",
-  );
-  expect(() => loadProjects(dir)).toThrow(/castlesiege\.md.*summary/);
+const project =
+  "---\ntitle: Siege\nyear: 2026\nstatus: playable\nsummary: Game\nstack: []\nlinks: []\n---\n";
+
+it.each(["summary", "links", "stack"])(
+  "R1.b names the project file and the missing %s",
+  (field) => {
+    writeFileSync(
+      join(dir, "castlesiege.md"),
+      project.replace(new RegExp(`^${field}:.*\\n`, "m"), ""),
+    );
+    expect(() => loadProjects(dir)).toThrow(
+      `castlesiege.md: bad or missing "${field}"`,
+    );
+  },
+);
+
+it("R1.b accepts explicit empty links and stack lists", () => {
+  for (const name of [
+    "castlesiege",
+    "castlewars",
+    "pentimento",
+    "instacad",
+    "focused-web-crawler",
+    "polymarket-insider-trading",
+  ])
+    writeFileSync(join(dir, name + ".md"), project);
+  expect(loadProjects(dir)[0]).toMatchObject({ links: [], stack: [] });
 });
 
 it("R2 loads only the six projects in sheet order", () => {

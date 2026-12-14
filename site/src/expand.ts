@@ -30,6 +30,7 @@ export function expand(
   stopInput: () => void,
   reduce: MediaQueryList,
   signal: AbortSignal,
+  reveal: (win: Win, reason: "move") => void,
 ) {
   if (!HTMLElement.prototype.showPopover) return;
   // R14: neither #world nor #vp can be inert, even in the top layer.
@@ -69,7 +70,8 @@ export function expand(
   }
 
   let restore: (() => void) | undefined;
-  for (const { el } of boxes) {
+  for (const win of boxes) {
+    const { el } = win;
     const button = el.querySelector<HTMLButtonElement>(".expand")!;
     const label = button.getAttribute("aria-label")!;
     button.hidden = false;
@@ -103,6 +105,7 @@ export function expand(
       () => {
         if (restore) return restore();
         stopInput();
+        const { x, y, z } = sheet.camera;
         sheet.expanded = true;
         const keys = new AbortController();
         const watcher =
@@ -111,7 +114,13 @@ export function expand(
           if (keys.signal.aborted) return;
           keys.abort();
           watcher?.destroy();
-          change(el, () => show(false));
+          change(el, () => {
+            show(false);
+            // R2-3: a resize can replace the start camera while expanded.
+            const next = sheet.camera;
+            if (next.x !== x || next.y !== y || next.z !== z)
+              reveal(win, "move");
+          });
         };
         watcher?.addEventListener("close", restore);
         const key = (e: KeyboardEvent) => {

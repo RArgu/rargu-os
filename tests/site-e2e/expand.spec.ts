@@ -485,6 +485,37 @@ test("R12, R14.e Escape after rotation restores the landscape start view", async
   expect(rotated.camera).toBe((await sheetState(page)).camera);
 });
 
+test("R14.e Restore reveals a moved window after the start camera resizes", async ({
+  page,
+}) => {
+  test.skip(page.viewportSize()!.width !== 1280, "1280 × 800 desktop");
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const win = await openSheet(page);
+  const start = await sheetState(page);
+  // R2-3: release before the first edge-scroll frame, below the desktop panel.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await page.mouse.move(start.x + 540, start.y + 16);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 540 - 680, 520);
+  await page.mouse.up();
+  await page.clock.resume();
+  const moved = await sheetState(page);
+  expect(moved.x - start.x).toBeCloseTo(-680, 1);
+  expect(moved.camera).toBe(start.camera);
+  const button = win.locator(".expand");
+  await button.click();
+  await expect(win).toHaveAttribute("role", "dialog");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await frame(page);
+  await frame(page);
+  expect((await sheetState(page)).camera).not.toBe(start.camera);
+  await page.keyboard.press("Escape");
+  await expect(win).toHaveAttribute("role", "region");
+  await expect(button).toBeFocused();
+  await expect(button).toBeInViewport({ ratio: 1 });
+});
+
 test("R14.g no View Transitions or CloseWatcher gives instant Expand and keyboard Restore", async ({
   page,
 }) => {

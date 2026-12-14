@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   applyAction,
   createInitialState,
@@ -18,6 +18,9 @@ import type {
   GameState,
   Ruleset,
 } from "../../../../src/apps/castlesiege/ai/types.js";
+
+// R19 (017): these searches take 4 to 10 s on a slower PC; the default 5 s is too short.
+vi.setConfig({ testTimeout: 20_000 });
 
 /** A fresh depth-`d` alpha-beta agent seeded deterministically. */
 const ab = (d: number, seed = 1) =>

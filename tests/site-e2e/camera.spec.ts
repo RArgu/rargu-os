@@ -123,6 +123,26 @@ test("R12.a CastleSiege starts beside the panel or just below the phone bar", as
   await expect(page.locator(".zoom")).toBeInViewport({ ratio: 1 });
 });
 
+test("R12.a desktop starts 24 px inside the free view at 100%", async ({
+  page,
+}) => {
+  test.skip(page.viewportSize()!.width !== 1280, "Desktop start views");
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    await openSheet(page);
+    const view = await freeView(page);
+    const castle = (await page
+      .locator('[data-win="castlesiege"]')
+      .boundingBox())!;
+    expect((await camera(page)).z).toBe(1);
+    near(castle.x, view.left + 24);
+    near(castle.y, view.top + 24);
+  }
+});
+
 test("R6.a pan by paper drag, wheel, arrows and pages", async ({
   page,
   isMobile,

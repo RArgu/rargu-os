@@ -56,10 +56,15 @@ export function fit(box: Box, free: Box, max = 1.6): Camera {
 }
 
 export function startView(castle: Box, free: Box, phone: boolean): Camera {
-  if (!phone) return fit(castle, free, 1);
-  // R12: keep the phone's 16 px margins below the folded panel.
-  const z = clamp((free.w - 32) / castle.w);
-  return { x: free.x + 16 - castle.x * z, y: free.y + 16 - castle.y * z, z };
+  const inset = phone ? 16 : 24;
+  if (!phone && (castle.w + inset > free.w || castle.h + inset > free.h))
+    return fit(castle, free, 1);
+  const z = phone ? clamp((free.w - 2 * inset) / castle.w) : 1;
+  return {
+    x: free.x + inset - castle.x * z,
+    y: free.y + inset - castle.y * z,
+    z,
+  };
 }
 
 // R6, R15: sample from the release point so a skipped frame cannot change the landing.
