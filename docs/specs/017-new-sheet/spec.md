@@ -85,7 +85,7 @@ with reasons. **Unverified** = not checked.
 | R9 | **Drag (D2).** Drag a window by its title bar. The grab point stays under the pointer, also while the camera moves at a view edge (56 px zone). The held window has the larger shadow, with no transition. A press or a focus brings the window to the front by `z-index`, never by a DOM move. ⌂ and a double-click on the bar send it home at once. Alt + arrow keys move the focused window 24 px, and the Home key sends it home. No close button. On a touch-first screen the bar is 44 sheet px tall, and a touch on a bar that is under 24 CSS px tall on screen pans the sheet. | [Prop] | unit + e2e | — |
 | R10 | **Minimap.** At the bottom right on desktop and on phones, inside the visible view after load, a rotation and a change of the browser bars. It shows every window at its current place (each mark at least 2 × 2 px) and the view box. It maps the box around the windows and the view, with a margin. The mapping stays fixed from a press on the map until the release or cancel. A click or a drag on it moves the view. Arrow keys on it move the view. It is drawn from data. | [Prop] | e2e + preview | — |
 | R11 | **Panel and navigation.** The panel as today (N1 to N7): logo, the 2 × 2 links, the project list with status tags, the Quick tools icons, Reset page. A press on a project moves the camera to show its window in the free view. The project nearest the view center is marked. A Quick tools icon moves the camera to its window (start comes in 019). Reset page puts every window home at once and moves the camera to the start view. On a phone the panel folds into a bar with "about ▾". The Resume link goes to `/resume`, which works only after spec 020 (in the 017 preview it gives a 404 response). | [Prop] | e2e | — |
-| R12 | **Start view (S13).** Desktop: 100% with CastleSiege in the free view, right of the panel. If it does not fit at 100%, the zoom that fits it. Phone: CastleSiege fills the free view's width. | [Prop] | e2e | — |
+| R12 | **Start view (S13).** Desktop: 100% with CastleSiege's top left corner 24 px right of and 24 px below the free view's top left corner, as on today's site (owner, J1, 2026-12-14). If it does not fit at 100%, the zoom that fits it. Phone: CastleSiege fills the free view's width. | [Prop] | e2e | — |
 | R13 | **Phone model, "tap to use" (D3 b).** On a touch-first screen, a live area is inactive: a cover is over it, and its `<iframe>` has `pointer-events: none`. A tap (under 15 px and 300 ms) on it makes the window active: the cover goes, the camera fits the window to the free view's width (at most 100%), and the area takes touches. A tap on the paper, Esc, or a Done button in the bar makes it inactive. Which surface owns a contact: see "Touch rules" below. | [Prop] | unit + e2e | — |
 | R14 | **Expand and Restore (D5, W11).** ⤢ in the bar puts the window in the top layer (`popover`), and it fills the view. Its content stays the same elements (an iframe does not reload). Desktop (wider than 760 px): the window box grows from its place to the full view and shrinks back, with a same-page View Transition, and the moving box draws the window's shadow and background. Phone: the full view slides up from the bottom over the sheet and slides down on Restore, and the small window stays in its place. The expanded window is a modal dialog named by its title. Focus goes to ⤡ and stays in the window. On Restore it goes back to ⤢, and the camera does not move. Every other window, the panel, the minimap, the zoom buttons and the title block are `inert`, never an ancestor of the expanded window. ⤡, Esc and the Android Back gesture (a close request, where the browser sends one) call the same Restore. One `CloseWatcher` exists only while a window is expanded. A Restore during the opening animation ends restored, with nothing left `inert`. A browser without `showPopover` shows no ⤢. | [Prop] | e2e + preview | — |
 | R15 | **Reduced motion and theme.** With `prefers-reduced-motion: reduce`, camera moves are instant, there is no glide, and Expand has no animation. A change of the setting stops a glide or an Expand animation at its end state at once. The dark theme follows the system setting. Each chip's text keeps a contrast of at least 4.5:1, measured on the new colors. | [Prop] | unit + e2e | — |
@@ -157,7 +157,8 @@ The e2e tests run on a fresh `site:build`, served by `site:preview` on its own p
   ± 1 px during the whole drag.
 - **R9.b** Given a drag that ends with a fast pointer, when I release, then the window stops where it is (no
   throw), with no rotation.
-- **R9.c** Given a held window with the pointer 20 px into the right edge zone, when I hold it still for 1 s, then
+- **R9.c** Given a held window that has moved at least 15 px (the tap limit, R13) since the press, with the pointer
+  20 px into the right edge zone, when I hold it still for 1 s, then
   the camera moves right by 420 px ± 20%, and the grab point stays under the pointer ± 1 px.
 - **R9.d** Given two windows that overlap, when I press the one behind, or Tab into it, then it is in front, and
   the DOM order of the windows is the same as before.
@@ -300,9 +301,14 @@ is given.
 
 - **Always:** the `AGENTS.md` rules (lint, test and e2e before "done"; a static site; reduced motion; claim
   labels). Change only `site/`, `tests/unit/site/`, `tests/site-e2e/`, `playwright.site.config.ts`,
-  `scripts/capture-stills.ts`, `scripts/measure-phone.ts`, and the lines for `site:*` in `package.json`,
+  `scripts/capture-stills.ts`, `scripts/measure-phone.ts`, `scripts/measure.ts` (its helpers, so unit tests need no
+  Playwright), and the lines for `site:*` in `package.json`,
   `.gitignore`, `tsconfig.json`, `.eslintrc.cjs`, the format globs, `README.md`, `AGENTS.md` and the docs of this
-  spec.
+  spec. Added 2026-12-14 (owner, R19): the six tests that fail on `main` on Windows
+  (`tests/unit/check-no-email.test.ts`, `tests/unit/demo-contrast.test.ts`,
+  `tests/unit/castlesiege/ai/alphabeta.test.ts`, `tests/e2e/castlesiege-sheet-perf.spec.ts:494`,
+  `tests/e2e/compact-sheet.spec.ts:572` and `:650`) and the path handling in `scripts/` that they test. `dist/`
+  stays byte-identical (R19.a); a fix that needs `src/` stops and asks.
 - **Ask first:** any new package; any change to the live site's code (R19); `git push`; using the phone (you connect
   it); a task that needs Vite 8.
 - **Never:** deploy in 017. Put the email address in a served file. Use browser storage. Import from `tools/` or
@@ -329,8 +335,8 @@ No question blocks this spec. You can change these defaults at approval:
 4. **Home places:** today's places (assumption 1). The inventory suggested new places (W1). With no edges, I see no
    reason to move them now.
 5. **Reset page:** windows go home at once (D2), and only the camera moves. Today they fly home (N6).
-6. **Missing minimap:** the cause is still open (research.md, Phone test 4). If you tell me where and when it was
-   missing, I add a test for that case to R10.
+6. **Missing minimap:** closed 2026-12-14. The owner: "I must have been wrong. Testing on phone, both mobile and
+   desktop mode, I see the minimap." No new test; R10.a and R10.e stay the coverage.
 
 ## Go/no-go
 
@@ -365,3 +371,8 @@ stays **Unverified** in the build reports.
 questions" stand: D6 cut; Vite 8 in spec 020; Android Back restores an expanded window; today's home places; Reset
 page puts windows home at once. The builder is the Codex model `gpt-6.3-astra` (Approach 7). Approving the spec
 approves no gate: G-push and G-deploy stay with the owner, and 017 has no deploy.
+
+2026-12-14 (T11, owner decisions): (1) Codex round 2: "Fix all": R2-1 to R2-5, R2-7 and Codex 13 in one builder
+round, the lead verifies, no third Codex round; spec text for R2-6 (R9.c) and R2-8 (Boundaries). (2) J1: "Today's
+place" (R12). (3) R19: "Fix in 017": the six old failing tests (Boundaries). (4) Open question 6: closed, the minimap
+shows on the S22+.
