@@ -36,7 +36,10 @@ test.describe("without JavaScript", () => {
 
   test("R3.a all content scrolls into view in one column", async ({ page }) => {
     await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
+    // Firefox never settles an awaited page promise with JavaScript off: poll.
+    await expect
+      .poll(() => page.evaluate(() => document.fonts.status))
+      .toBe("loaded");
     const overflow = await page.evaluate(() => {
       const width = document.documentElement.clientWidth;
       return [...document.querySelectorAll("body *")]
@@ -102,12 +105,13 @@ test.describe("without JavaScript", () => {
           file,
         ).toBeLessThanOrEqual(60 * 1024);
       await img.scrollIntoViewIfNeeded();
-      const [width, height] = await img.evaluate(
-        async (el: HTMLImageElement) => {
-          await el.decode();
-          return [el.naturalWidth, el.naturalHeight];
-        },
-      );
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete))
+        .toBe(true);
+      const [width, height] = await img.evaluate((el: HTMLImageElement) => [
+        el.naturalWidth,
+        el.naturalHeight,
+      ]);
       await expect(img).toHaveAttribute("width", String(width));
       await expect(img).toHaveAttribute("height", String(height));
     }

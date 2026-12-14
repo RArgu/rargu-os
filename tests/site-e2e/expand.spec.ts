@@ -202,8 +202,13 @@ async function difference(
 
 test("R14.b desktop growth and shrink keep the grid out and the shadow through the last frame", async ({
   page,
+  browserName,
 }) => {
   test.skip(page.viewportSize()!.width !== 1280, "1280 × 800 desktop");
+  test.skip(
+    browserName !== "chromium",
+    "Headless Firefox and WebKit on Windows do not draw view transitions in screenshots, even on a minimal page (build-T8.md)",
+  );
   const win = await openSheet(page);
   const animation = await motion(page);
   // Align the 100% window with whole pixels for the five-pixel strip.

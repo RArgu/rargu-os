@@ -53,7 +53,7 @@ and asks the owner (spec Boundaries).
     added by `addInitScript`)
   - Files: `site/src/gestures.ts`, `site/src/live.ts`, `site/README.md`, `tests/unit/site/tap.test.ts`,
     `tests/site-e2e/touch.spec.ts`
-- [ ] **T8** Expand and Restore (R14, R15.b)
+- [x] **T8** Expand and Restore (R14, R15.b)
   - Acceptance: R14.a to R14.g, R15.b
   - Verify: `npm run site:e2e` (`expand.spec.ts`); `npm run site:e2e:all` (R14.g in Firefox and WebKit)
   - Files: `site/src/expand.ts`, `site/src/site.css`, `site/src/main.ts`, `tests/site-e2e/expand.spec.ts`

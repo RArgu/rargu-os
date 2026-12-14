@@ -18,6 +18,7 @@ async function openSheet(page: Page) {
 for (const colorScheme of ["light", "dark"] as const) {
   test(`R17.a, R17.c Tab order, free view and focus contrast in ${colorScheme}`, async ({
     page,
+    browserName,
   }) => {
     await page.emulateMedia({ colorScheme });
     await openSheet(page);
@@ -40,7 +41,11 @@ for (const colorScheme of ["light", "dark"] as const) {
       "music",
       "notes",
     ]);
-    const expected = await controls.all();
+    // WebKit, like Safari by default, skips links on Tab (Option + Tab reaches them).
+    const expected =
+      browserName === "webkit"
+        ? await controls.and(page.locator(":not(a)")).all()
+        : await controls.all();
     await page.evaluate(() => {
       const vp = document.getElementById("vp")!;
       vp.dispatchEvent(

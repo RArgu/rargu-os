@@ -135,3 +135,32 @@ the group; the phone uses `win-small` and `win-big`, and only the big view slide
 
 **Owner judgment at T11:** the feel of Expand and Restore (240 ms) on the desktop and on the S22+, and Android Back
 (R14.h).
+
+### Firefox and WebKit run (Claude, 2026-12-14)
+
+The owner approved the download. `npx playwright install firefox webkit` installed Firefox 155.0 (Playwright build
+1543) and WebKit 26.6 (build 2359) from `cdn.playwright.dev`. **observed**
+
+| Check | Command | Result |
+|---|---|---|
+| All browsers, first run | `npm run site:e2e:all` | 271 passed, 95 skipped, 6 failed (below) |
+| After the lead's test fixes | `npm run site:e2e:all` | 275 passed, 97 skipped |
+| R14.g in Firefox and WebKit | `npx playwright test -c playwright.site.config.ts --project=firefox --project=webkit -g "R14.g"` | 4 passed: no View Transitions gives an instant Expand and keyboard Restore; no popover hides every ⤢ |
+| Lint | `npm run lint` | Pass |
+
+The six failures and what the lead did:
+
+1. **R14.b in Firefox and WebKit (2).** The screenshots of the moving box showed no window: plain white in Firefox,
+   a faint see-through picture in WebKit, and a white last frame. A minimal page (one black box that grows in a
+   4 s view transition) gives the same result: at 50%, Chromium draws a box between the two sizes; Firefox shows
+   the end size at once; WebKit draws nothing. So these headless Windows builds do not draw view transitions in
+   screenshots, and the pixel test cannot judge them here. **derived** R14.b now skips outside Chromium with that
+   reason. **Unverified:** the look of Expand and Restore in real Firefox and Safari. Real Safari is on macOS and iOS
+   only; the owner can check Firefox at T11.
+2. **No-JS tests in Firefox (2, from T3).** With JavaScript off, Firefox never settles a promise that the test
+   awaits in the page (`document.fonts.ready`, `img.decode()`), so both tests timed out. They now poll
+   `document.fonts.status` and `img.complete`. These tests had not run in Firefox before.
+3. **Tab order in WebKit (2, from T5).** WebKit, like Safari by default, skips links on Tab (Option + Tab reaches
+   them). The test now leaves links out of the expected Tab order in WebKit. The site does not change Tab behavior.
+
+No site code changed. T8 is done.
