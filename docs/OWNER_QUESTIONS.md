@@ -4,7 +4,8 @@ Decisions the owner made outside a spec. Newest last. A spec that goes against a
 
 ## Open
 
-- None.
+- 2026-12-13, rebuild (`docs/rebuild/feature-inventory.md`): D6 (cut the Demo · Try · Read tabs?) and the feature
+  rows (S, W, N, P, A, C, B). A row with no answer uses the suggestion.
 
 ## Answered
 
@@ -82,3 +83,17 @@ Decisions the owner made outside a spec. Newest last. A spec that goes against a
 | 2026-10-27 | Side panel (spec 015) | **Owner:** 150 px wide, half height; no "On this sheet", no drag hint, no name, title or blurb, no "Drawn by" block (hidden, not deleted); keyboard hint only as non-visible `aria-describedby`. |
 | 2026-10-27 | Project window text and Notes (spec 015 R6, R7) | **Owner:** window descriptions 20 words or fewer, two lines (table in the spec); Notes window post-it yellow. |
 | 2026-10-27 | Public email in the repo (spec 015 R9) | **Owner:** remove it from the repo too. The build reads it from a git-ignored local file `content/private/email.local.json`. History is not rewritten (open question). |
+| 2026-12-13 | Rebuild: why and with what | **Owner:** rebuild the site, simpler and faster, with HTML first and the least tooling. A Codex subagent with the model `gpt-6.3-astra` ("Codex Astra 6.3") does the rebuild work (corrected 2026-12-13: an earlier version of this row said "in Astro 6.3", a misreading). Problems to fix: Expand and Restore jump at the end, drags are slow, the fixed sheet feels cramped, and on phones a window is hard to grab, the sheet is hard to pan and the minimap does not show. Order: feature inventory and research plan, then research, then the rebuild plan for approval, then the rebuild (`docs/rebuild/`). |
+| 2026-12-13 | Rebuild D1: sheet size | **Owner:** no edges. The visitor can pan and put windows anywhere (replaces the fixed 3000 × 1640 px sheet). |
+| 2026-12-13 | Rebuild D2: window motion | **Owner:** minimal, as on a Windows desktop: drag only, the grab point under the pointer. No lean, throw or wobble (replaces the 2026-10-22 "Window drag" and "Wobble" rows and the 2026-10-24 wobble and held-lean rows for the rebuild). |
+| 2026-12-13 | Rebuild D3: phone model | **Owner:** accepted the suggestion, "tap to use": a window is a still picture until the visitor taps it; one finger pans anywhere else; the tapped window takes touches and a large handle drags it. To confirm with Spike 3 on the owner's phone. |
+| 2026-12-13 | Rebuild D4: live apps | **Owner:** each app (CastleSiege, Paint, Music, Notes) has its own page, shown in its window by an iframe that loads on first use. |
+| 2026-12-13 | Rebuild D5: Expand | **Owner:** accepted the suggestion: decide the method (same-page View Transition, a real `/p/<id>/` page with a cross-page transition, or no animation) after Spike 2. |
+| 2026-12-13 | Rebuild D7: layout baseline | **Owner:** a new small mock, or the accepted spike, replaces mock v0.8 as the baseline. |
+| 2026-12-13 | Rebuild: test phone | **Owner:** Samsung Galaxy S22+. The research tests it in Chrome and in Samsung Internet. |
+| 2026-12-13 | "Astra 6.3" | **Owner:** the Codex model "Astra 6.3", spawned as a subagent to do work. Observed: Codex CLI 0.171.0 on the Windows PC lists `gpt-6.3-astra` in `~/.codex/models_cache.json`. The spec critic stays as in `docs/specs/README.md` unless the owner changes it. |
+| 2026-12-13 | Rebuild D3: phone model, confirmed | **Owner:** after the phone test on the S22+ (Chrome): model b ("tap to use") feels better than model a. D3 b is confirmed. |
+| 2026-12-13 | Rebuild D5: Expand, phone test | **Owner:** the top-layer method (`popover` + same-page View Transition) feels better than the camera method. It showed a "second step" just before the end of Expand and Restore. Cause (observed in a phone screen recording): the window's shadow was cut off during the animation and came back at once at the end. The test page now draws the shadow on the moving box. D5 is final after the owner tries the fix. |
+| 2026-12-13 | Rebuild D5: Expand, decided for phones | **Owner:** "Sheet". After the phone test of `pop`, `grow` and `sheet`: on a phone, Expand slides the full view up over the sheet and Restore slides it back down. The small window stays in its place and does not change size (no morph). Replaces the 2026-12-13 "D5: Expand, phone test" row for phones. |
+| 2026-12-13 | Rebuild D5: Expand, decided for desktop | **Owner:** "On desktop I would expect the window itself to act like in Windows, sheet is unintuitive." On desktop, Expand grows the window itself to fill the screen and Restore shrinks it back (like Windows maximize): the top layer (`popover`) with a same-page View Transition, with the shadow fix. Phones keep the sheet. |
+| 2026-12-13 | Rebuild: spec split | **Owner:** "Approve the split", with the new site built beside the live one. 017 the new sheet (build, page, camera, drag, minimap, keyboard, phone "tap to use", Expand; demos and apps as still pictures). 018 live demos in windows. 019 apps on their own pages in iframes. 020 switch-over (new site at `/`, delete old code, push and deploy with the owner's OK). 018 and 019 depend on 017 only. The new site is built in its own folder; rargu.dev keeps working and deployable until 020. Open rows for 018 and 019: P6 Pentimento, A3 CastleSiege music, W13 close button. |
