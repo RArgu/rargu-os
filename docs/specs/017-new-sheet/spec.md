@@ -1,6 +1,6 @@
 # 017: The new sheet (rebuild, part 1 of 4)
 
-**Status:** Implementing 2026-12-13 (T1 to T10 done, branch `spec-017-sheet`); approved 2026-12-13 (critiqued the same
+**Status:** Done 2026-12-14 (T1 to T11, branch `spec-017-sheet`; Go/no-go 1 on the S22+ moved to spec 020 by the owner); approved 2026-12-13 (critiqued the same
 day: Codex, 15 findings, 13 accepted or partly, 2 logged) · **Owner approval:** 2026-12-13, see the approval record ·
 **Gates needed:** none for the build. G-push and G-deploy stay with the owner. 017 has no deploy.
 **Related:** [feature inventory](../../rebuild/feature-inventory.md) (rows S, W, N, P, C, B),
@@ -395,3 +395,6 @@ until the phone is available again (Approach 4).
 
 2026-12-14 (T11, Go/no-go 1): the owner: "Gate before 020 switch". The S22+ run of Go/no-go 1 moves to spec 020
 (before the switch-over); 017 closes without it.
+
+2026-12-14 (T11): the owner: "Accept" (the 017 preview). R18 done: the screenshots in `docs/mockups/rargu-os-017/`
+are the new baseline (`docs/mockups/README.md`).

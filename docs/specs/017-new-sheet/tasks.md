@@ -76,7 +76,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run build` on `main` and on the branch, then a file-by-file SHA-256 compare of `dist/`;
     `npm run lint`, `npm test`, `npm run e2e`, `npm run site:e2e`, `npm run site:e2e:all`
   - Files: `README.md`, `AGENTS.md`, `docs/specs/README.md`
-- [ ] **T11** Reviews and the owner preview (R10.e, R13, R14.h, R18, Go/no-go 1)
+- [x] **T11** Reviews and the owner preview (R10.e, R13, R14.h, R18, Go/no-go 1)
   - Acceptance: the reviews below are done and each finding has a disposition; the owner tries the preview on the
     desktop and the S22+; Go/no-go 1 passes in 3 runs; R10.e and R14.h observed; the owner's judgment of Expand
     and Restore recorded; after acceptance, R18.a

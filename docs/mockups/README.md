@@ -5,6 +5,26 @@ new versioned copy and record it here.
 
 ## Current
 
+**Baseline since 2026-12-14: the spec 017 build** (D7 b, spec 017 R18). The owner accepted the 017 preview on
+2026-12-14 ("Accept"). Screenshots of build commit `9145ea1` (site code as of `5df306b`), branch `spec-017-sheet`,
+fixture content (`DPOS_EMAIL=tests/fixtures/sheet-content/email.json`), headless Chromium, reduced motion, fonts and
+stills loaded. 1440 × 900 at device scale 1; 390 × 844 as a touch phone at device scale 3. "Expanded" is CastleSiege
+after its Expand button. Later UI specs compare against these, not against mock v0.8.
+
+| File | SHA-256 |
+|---|---|
+| `rargu-os-017/rargu-os-017-1440x900-dark-expanded.png` | `d970c407857eb83be7c5e86319fc7374c4b0efc4cfefec60f9af1d2aafd9361a` |
+| `rargu-os-017/rargu-os-017-1440x900-dark-start.png` | `aa579b960cb22359fae0fa9cff5d44db7595c0a204c615a8e179bd4042aef695` |
+| `rargu-os-017/rargu-os-017-1440x900-light-expanded.png` | `a7a83146f276642973b6e3db187e5d138d1c640f1ee45e8aa1b62a0d3b1bb67e` |
+| `rargu-os-017/rargu-os-017-1440x900-light-start.png` | `003456f0cb54171dda38dc6e4f26d8e60a7d762c6982b78d82f7c5f39ffd20e1` |
+| `rargu-os-017/rargu-os-017-390x844-dark-expanded.png` | `cd20e12480ea04bec8ff8fd48accfbbb5679f496a50468aac18b2979ff1845c5` |
+| `rargu-os-017/rargu-os-017-390x844-dark-start.png` | `b87fb92fc31b030479a202a8d4fd3295c0ff1abe236a8da172550b27e5d0549b` |
+| `rargu-os-017/rargu-os-017-390x844-light-expanded.png` | `4228418b23e772e2896792674e25912f1cb32c206b8acf55a186484c7f61ffaf` |
+| `rargu-os-017/rargu-os-017-390x844-light-start.png` | `1fb8663d51410cf4e223e30ae4a65c8f11d612daf607fc339c75415e4176bf24` |
+
+The mock files below are kept as history. v0.8 was the baseline until 2026-12-14.
+
+
 | File | SHA-256 | Status | Notes |
 |---|---|---|---|
 | `rargu-os-v0.8.html` | `6dfac7b9bb76d207295842fa4502b47dd07f41c0e2e47fd9b8edee9c5dd0059b` | **Approved** 2026-10-26 (owner; spec 014 R11, Q4). v0.7 with coloured stack chips only: each chip's `--chip-l` / `--chip-d` from `content/stack-colours.json` and the 014 tint, the `.chip` rule for both dark selectors, and "React Native / Expo" split into two chips. Nothing else changed: window contents, sizes and the title block (it still says v0.7) are as in v0.7 | Not published as an artifact. The current baseline |
