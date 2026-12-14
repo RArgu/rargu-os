@@ -1,6 +1,6 @@
 # 017: The new sheet (rebuild, part 1 of 4)
 
-**Status:** Implementing 2026-12-13 (T1 to T9 done, branch `spec-017-sheet`); approved 2026-12-13 (critiqued the same
+**Status:** Implementing 2026-12-13 (T1 to T10 done, branch `spec-017-sheet`); approved 2026-12-13 (critiqued the same
 day: Codex, 15 findings, 13 accepted or partly, 2 logged) · **Owner approval:** 2026-12-13, see the approval record ·
 **Gates needed:** none for the build. G-push and G-deploy stay with the owner. 017 has no deploy.
 **Related:** [feature inventory](../../rebuild/feature-inventory.md) (rows S, W, N, P, C, B),
@@ -35,7 +35,7 @@ with reasons. **Unverified** = not checked.
 | D5 (2026-12-13) | Expand puts the window in the top layer. Desktop: the window grows to fill the screen, like Windows maximize. Phone: the full view slides up over the sheet. |
 | D6 (no answer) | The inventory's suggestion applies: cut. No Demo/Try/Read tabs, no write-up pages, no `/p/` pages, no URL history. You can change this at approval. |
 | D7 b (2026-12-13) | The accepted 017 build replaces mock v0.8 as the baseline (R18). |
-| D8 (2026-12-14) | The owner: "I'm not a fan of the expand arrows and x, they seem... not clean/snappy." The bar icons (grip, home, Expand, Restore) are redrawn as one pixel-grid SVG set with a quick press state (task T9b). The new site has no close button. |
+| D8 (2026-12-14) | The owner: "I'm not a fan of the expand arrows and x, they seem... not clean/snappy." The bar icons (grip, home, Expand, Restore) are redrawn as one pixel-grid SVG set with a quick press state (task T9b). The new site has no close button. The owner accepted the new set on 2026-12-14: "New icons are better, keep them." |
 | Split (2026-12-13) | 017 sheet, 018 live demos, 019 apps, 020 switch-over. The new site is built in its own folder. |
 
 ## Assumptions

@@ -124,4 +124,5 @@ both icons, and the `popover` attribute selects the one that shows, so expand.ts
 moved outside the 18 px button with a 4 px chrome halo, so it does not cover the icon; R17.c still passes. The swap
 is instant (no animation), which D8 allows.
 
-**Owner judgment:** the new icons at the preview (T11).
+**Owner judgment (2026-12-14):** "New icons are better, keep them." (from the comparison image). The owner sees them
+again at the preview in T11.

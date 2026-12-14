@@ -12,9 +12,10 @@ Keep the bar, project links and still pictures outside the live area. Spec 017 s
 ## How the sheet handles input
 
 - On a touch-first screen (`pointer: coarse`), the sheet adds a **Tap to use** cover. The content is inert and the iframe has `pointer-events: none`.
-- Swipe on the cover to pan. Add a second finger to pinch. A tap moves less than 15 CSS px and lasts less than 300 ms.
-- Tap the cover to activate the window. The sheet fits its width at up to 100% zoom. The app now receives touches, including pinches.
-- Tap the paper, press Esc or use **Done** in the bar to restore the cover. Activating another window also restores the first cover.
+- On the sheet, swipe on the cover to pan. Add a second finger to pinch. A tap moves less than 15 CSS px and lasts less than 300 ms.
+- Tap the cover to activate the window. Unless the window is expanded, the sheet fits its width at up to 100% zoom. The app now receives touches, including pinches.
+- Use **Done** in the bar to restore the cover. On the sheet, you can also tap the paper or press Esc. Activating another window restores the first cover.
+- In an expanded window, press Esc or **Restore** to return to the sheet. **Expand** and **Restore** share one bar button with two inline SVG icons.
 - On a mouse screen (`pointer: fine`), every live area takes input immediately. There is no cover or Done button.
 - During a sheet pan, pinch or window drag, the sheet sets `pointer-events: none` on every iframe. When the gesture ends, each iframe returns to its previous state.
 

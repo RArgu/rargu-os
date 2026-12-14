@@ -53,6 +53,27 @@ Then open the URL that Vite prints.
 The first e2e run needs the browsers: `npx playwright install chromium firefox webkit`. `resume.html` is a
 generated file and is not committed.
 
+## The new sheet (spec 017)
+
+[Spec 017](docs/specs/017-new-sheet/spec.md) builds the new sheet in `site/` beside the live site. The sheet has no
+edges, and its nine windows show still pictures. The new site is not deployed yet. Spec 020 will switch rargu.dev
+to the new sheet.
+
+| Command | What it does |
+|---|---|
+| `npm run site:page` | writes `site/index.html` from the template and content |
+| `npm run site:dev` | writes the page and starts Vite. Restart it after a content change |
+| `npm run site:build` | writes the page, type-checks, builds `dist-site/` and checks for email leaks and bundle size |
+| `npm run site:preview` | serves `dist-site/` on port 4174 |
+| `npm run site:e2e` | runs four Chromium projects, then `chromium-speed` times Go/no-go 3 |
+| `npm run site:e2e:all` | adds Firefox and WebKit |
+
+Both test commands start their own preview. Stop `npm run site:preview` first.
+
+`node scripts/capture-stills.ts` captures light and dark stills from today's site (`npm run preview`, port 4173).
+`node scripts/measure-phone.ts` measures frame times on the S22+ over USB with `npm run site:preview`.
+Add `--dry` to run the measurement in desktop Chromium.
+
 ## How it is put together
 
 ```

@@ -71,7 +71,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run lint`; `npm run site:e2e`; screenshots of the bar at 100% and 200% in both themes and in Notes,
     old next to new, for the owner
   - Files: `site/build-page.ts`, `site/src/expand.ts`, `site/src/site.css`, `tests/site-e2e/icons.spec.ts`
-- [ ] **T10** The live site is unchanged; docs (R19, R20)
+- [x] **T10** The live site is unchanged; docs (R19, R20)
   - Acceptance: R19.a; `npm test` and `npm run e2e` pass; `README.md` and `AGENTS.md` list the `site:*` commands
   - Verify: `npm run build` on `main` and on the branch, then a file-by-file SHA-256 compare of `dist/`;
     `npm run lint`, `npm test`, `npm run e2e`, `npm run site:e2e`, `npm run site:e2e:all`

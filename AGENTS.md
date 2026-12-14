@@ -38,6 +38,8 @@ observed facts), **inferred** (a guess with reasons), or **Unverified**. Cite `p
 
 `npm run dev` · `npm run build` · `npm run preview` · `npm run lint` · `npm run format` · `npm test` ·
 `npm run e2e` · `npm run e2e:all` · `npm run e2e:routing` · `npm run image` · `npm run gen:assets` ·
+`npm run site:page` · `npm run site:dev` · `npm run site:build` · `npm run site:preview` ·
+`npm run site:e2e` · `npm run site:e2e:all` ·
 `npm run deploy` and `npm run deploy:live` (both gated, G-deploy). Node 22.18+.
 
 ## Licenses
