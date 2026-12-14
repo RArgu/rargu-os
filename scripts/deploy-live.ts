@@ -138,7 +138,7 @@ export interface Outcome {
 
 export async function deployLive(
   run: Runner,
-  opts: { base?: string } = {},
+  opts: { base?: string; settleMs?: number } = {},
 ): Promise<Outcome> {
   const base = opts.base ?? BASE;
   const log: string[] = [];
@@ -170,6 +170,13 @@ export async function deployLive(
     return out;
   }
 
+  if (liveOk && opts.settleMs) {
+    // 017 T11: checks started at once after an upload saw 404s for the new files.
+    log.push(
+      `Waiting ${opts.settleMs / 1000} s for the new version to reach every edge.`,
+    );
+    await new Promise((r) => setTimeout(r, opts.settleMs));
+  }
   if (liveOk) {
     const pw = await run("npx", LIVE_PLAYWRIGHT, { E2E_BASE_URL: base });
     log.push(
@@ -230,11 +237,14 @@ export async function deployLive(
 export const realRunner: Runner = (cmd, args, env) =>
   new Promise((done) => {
     console.log(`$ ${cmd} ${args.join(" ")}`);
-    // Windows: npx and npm are .cmd files, which spawn finds only through the shell.
-    // Every argument here is fixed text with no spaces or shell characters.
+    // Windows: npx and npm are .cmd files, which spawn finds only through the
+    // shell. The shell splits on spaces, so quote those arguments (the rollback
+    // message has spaces; no argument has a quote or a shell character).
+    const win = process.platform === "win32";
+    if (win) args = args.map((a) => (/\s/.test(a) ? `"${a}"` : a));
     const p = spawn(cmd, args, {
       env: { ...process.env, ...env },
-      shell: process.platform === "win32",
+      shell: win,
     });
     let stdout = "";
     let stderr = "";
@@ -328,7 +338,7 @@ async function main(argv: string[]) {
         fail,
       })
     : realRunner;
-  const r = await deployLive(runner);
+  const r = await deployLive(runner, { settleMs: dry ? 0 : 30_000 });
   console.log(`\n## deploy-live log${dry ? " (DRY RUN, stub runner)" : ""}`);
   console.log(r.log.join("\n"));
   process.exit(r.ok ? 0 : 1);
