@@ -12,7 +12,7 @@ and asks the owner (spec Boundaries).
 `path:line`, the commands and results, the three lines `Deviations:`, `Worked around:`, `Hindsight:`, and the
 `## Handoff` block last.
 
-- [ ] **T1** Build skeleton: config, page script, build checks, lint rule (R1, R2, R4, R15.c, Go/no-go 2)
+- [x] **T1** Build skeleton: config, page script, build checks, lint rule (R1, R2, R4, R15.c, Go/no-go 2)
   - Acceptance: R1.a, R1.b, R2.a, R4.a, R4.c, R15.c. `site:build` runs a size check (27 KiB gzip for all JS and CSS
     that the page loads before the first input) and fails over it.
   - Verify: `npm run lint`; `npm test` (`tests/unit/site/build-page.test.ts`, `checks.test.ts`);

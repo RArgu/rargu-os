@@ -1,6 +1,6 @@
 # 017: The new sheet (rebuild, part 1 of 4)
 
-**Status:** Approved 2026-12-13 (critiqued the same day: Codex, 15 findings, 13 accepted or partly, 2 logged) ·
+**Status:** Implementing 2026-12-13 (T1 done, branch `spec-017-sheet`); approved 2026-12-13 (critiqued the same day: Codex, 15 findings, 13 accepted or partly, 2 logged) ·
 **Owner approval:** 2026-12-13, see the approval record · **Gates needed:** none for the build. G-push and G-deploy stay with the owner. 017 has no deploy.
 **Related:** [feature inventory](../../rebuild/feature-inventory.md) (rows S, W, N, P, C, B),
 [research findings](../../rebuild/research.md), [research plan](../../rebuild/research-plan.md);
