@@ -1,5 +1,5 @@
 // Go/no-go 1 fixes the gate at 60 Hz. Idle frames only check the display mode.
-const interval = 16.7;
+export const interval = 16.7;
 
 export function is60Hz(idle: number) {
   return idle >= interval * 0.9 && idle <= interval * 1.1;
@@ -22,6 +22,80 @@ export function misses(frames: number[], press: number) {
     }
   }
   return { missed, late };
+}
+
+export function scoreInput(sends: number[]) {
+  const slow = sends.filter((ms, i) => ms > i * interval + 8).length;
+  return { slow, inputOK: slow <= 2 };
+}
+
+export type TraceEvent = {
+  name: string;
+  pid: number;
+  ts: number;
+  ph?: string;
+  id2?: { local: string };
+  dur?: number;
+  args?: {
+    data?: { type?: string; message?: string };
+    frame_reporter?: { state: string; affects_smoothness?: boolean };
+  };
+};
+
+export function scoreTrace(events: TraceEvent[], tap: boolean) {
+  const end = events.find(
+    (e) => e.name === "TimeStamp" && e.args?.data?.message === "measure-end",
+  );
+  if (!end) throw new Error("Missing action end in trace");
+  const page = events
+    .filter((e) => e.pid === end.pid)
+    .sort((a, b) => a.ts - b.ts);
+  const inputs = page.filter(
+    (e) => e.name === "EventDispatch" && e.ts <= end.ts,
+  );
+  const press = inputs.find(
+    (e) =>
+      e.args?.data?.type === "pointerdown" ||
+      e.args?.data?.type === "touchstart",
+  );
+  if (!press) throw new Error("Missing press in trace");
+  const from = tap
+    ? press
+    : inputs.find(
+        (e) => e.ts >= press.ts && e.args?.data?.type === "pointermove",
+      );
+  if (!from) throw new Error("Missing pointermove in trace");
+
+  let dropped = 0,
+    lateDropped = 0,
+    presented = Infinity;
+  // Chrome reuses async IDs. The end of each pair gives the presentation time.
+  const pending = new Set<string>();
+  for (const e of page) {
+    if (e.name !== "PipelineReporter" || e.ts < press.ts) continue;
+    const id = e.id2?.local;
+    if (e.ph === "e" && id && pending.delete(id)) {
+      if (e.ts >= from.ts) presented = Math.min(presented, e.ts);
+      continue;
+    }
+    if (e.ts > end.ts) continue;
+    const frame = e.args?.frame_reporter;
+    // Sol: FORKED and BACKFILL both count, even if a sequence also presented.
+    if (frame?.state === "STATE_DROPPED" && frame.affects_smoothness === true) {
+      dropped++;
+      if (e.ts - press.ts > 100_000) lateDropped++;
+    }
+    if (frame?.state === "STATE_PRESENTED_ALL") {
+      if (e.ph === "b" && id) pending.add(id);
+      else if (e.dur !== undefined && e.ts + e.dur >= from.ts)
+        presented = Math.min(presented, e.ts + e.dur);
+    }
+  }
+  if (!Number.isFinite(presented))
+    throw new Error("Missing presentation in trace");
+  const latency = (presented - from.ts) / 1000;
+  const renderOK = dropped <= (tap ? 2 : 0) && lateDropped === 0;
+  return { dropped, lateDropped, latency, renderOK };
 }
 
 export function transitionMode(

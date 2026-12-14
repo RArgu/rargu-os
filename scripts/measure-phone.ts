@@ -1,10 +1,19 @@
-// 017 Go/no-go 1: npm run site:preview, then node scripts/measure-phone.ts [--dry].
+// 017 Go/no-go 1: npm run site:preview, then node scripts/measure-phone.ts [--dry] [--hint=site|none|prepared].
 // USB: adb forward tcp:9222 localabstract:chrome_devtools_remote
 //      adb reverse tcp:4174 tcp:4174
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import type { CDPSession, Page } from "@playwright/test";
-import { is60Hz, misses, runSummary, transitionMode } from "./measure.ts";
+import {
+  interval,
+  is60Hz,
+  scoreInput,
+  misses,
+  runSummary,
+  scoreTrace,
+  transitionMode,
+  type TraceEvent,
+} from "./measure.ts";
 
 const cli =
   process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
@@ -12,11 +21,14 @@ const { values } = parseArgs({
   args: cli ? process.argv.slice(2) : [],
   options: {
     dry: { type: "boolean" },
+    hint: { type: "string", default: "site" },
     url: { type: "string", default: "http://localhost:4174" },
     cdp: { type: "string", default: "http://127.0.0.1:9222" },
     "drag-selector": { type: "string", default: ".bar .t" },
   },
 });
+if (!["site", "none", "prepared"].includes(values.hint))
+  throw new Error("--hint must be site, none or prepared");
 const base = new URL(values.url);
 if (
   !["http:", "https:"].includes(base.protocol) ||
@@ -37,16 +49,51 @@ type Action = (typeof actions)[number];
 type Point = { x: number; y: number; id: number };
 const castle = '[data-win="castlesiege"]';
 
+async function installHint(page: Page) {
+  if (values.hint === "site") return;
+  await page.addInitScript((prepared) => {
+    // The module runs between interactive and DOMContentLoaded.
+    document.addEventListener(
+      prepared ? "DOMContentLoaded" : "readystatechange",
+      () => {
+        const style = document.getElementById("world")?.style;
+        if (!style) return;
+        const value = prepared ? "transform" : "";
+        style.setProperty("will-change", value);
+        Object.defineProperty(style, "willChange", {
+          configurable: true,
+          get: () => value,
+          set: () => {},
+        });
+      },
+      { once: true },
+    );
+  }, values.hint === "prepared");
+}
+
 async function ready(page: Page) {
   await page.goto(base.href, { waitUntil: "networkidle" });
-  await page.evaluate(async (selector) => {
-    if (!document.documentElement.classList.contains("sheet"))
-      throw new Error("The sheet did not start");
-    await document.fonts.ready;
-    await document.querySelector<HTMLImageElement>(selector + " img")!.decode();
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-  }, castle);
+  await page.evaluate(
+    async ({ selector, hint }) => {
+      if (!document.documentElement.classList.contains("sheet"))
+        throw new Error("The sheet did not start");
+      const style = document.getElementById("world")!.style;
+      if (
+        hint !== "site" &&
+        (!Object.hasOwn(style, "willChange") ||
+          style.getPropertyValue("will-change") !==
+            (hint === "prepared" ? "transform" : ""))
+      )
+        throw new Error("Failed to install --hint=" + hint);
+      await document.fonts.ready;
+      await document
+        .querySelector<HTMLImageElement>(selector + " img")!
+        .decode();
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    },
+    { selector: castle, hint: values.hint },
+  );
 }
 
 async function refreshInterval(page: Page) {
@@ -120,39 +167,59 @@ function pathFor(page: Page, action: Action) {
   );
 }
 
-async function play(page: Page, session: CDPSession, path: Point[][]) {
+export async function play(page: Page, session: CDPSession, path: Point[][]) {
   async function touch(
     type: "touchStart" | "touchMove" | "touchEnd",
     touchPoints: Point[],
   ) {
     await session.send("Input.dispatchTouchEvent", { type, touchPoints });
-    // T5: Chrome delivers a move at the start of the next frame.
-    await page.evaluate(() => new Promise(requestAnimationFrame));
+    if (type !== "touchMove")
+      await page.evaluate(() => new Promise(requestAnimationFrame));
   }
   await touch("touchStart", path[0]);
-  for (let i = 1; i < path.length; i++) await touch("touchMove", path[i]);
+  // Sol: waiting for a reply and a frame per move halved the replay rate.
+  const sends: number[] = [];
+  const replies = [];
+  const errors: unknown[] = [];
+  const start = performance.now();
+  for (let i = 1; i < path.length; i++) {
+    const deadline = start + (i - 1) * interval;
+    // Windows timers can wake 15.6 ms late. Yield to CDP near the deadline.
+    const wait = deadline - performance.now() - 8;
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    while (performance.now() < deadline)
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    sends.push(performance.now() - start);
+    replies.push(
+      touch("touchMove", path[i]).catch((error) => errors.push(error)),
+    );
+  }
+  await Promise.all(replies);
   // T5: a fast release can suppress the next tap. Keep the edge held, too.
   if (path.length > 1) await page.waitForTimeout(200);
   await touch("touchEnd", []);
+  if (errors.length) throw errors[0];
+  return sends;
 }
 
-export async function record(page: Page, session: CDPSession, path: Point[][]) {
+async function recordFrames(page: Page, session: CDPSession, path: Point[][]) {
   const stop = await page.evaluateHandle(async (tap) => {
+    const frames = [await new Promise<number>(requestAnimationFrame)];
     const transitions = { started: 0, finished: 0 };
+    let pending: Promise<unknown> | undefined;
     const start = document.startViewTransition;
     if (tap && typeof start === "function") {
       document.startViewTransition = (update) => {
         const transition = start.call(document, update);
         transitions.started++;
         // R14: a skipped capture can fulfill finished but reject ready.
-        Promise.all([transition.ready, transition.finished]).then(
+        pending = Promise.all([transition.ready, transition.finished]).then(
           () => transitions.finished++,
           () => {},
         );
         return transition;
       };
     }
-    const frames = [await new Promise<number>(requestAnimationFrame)];
     let press = -1;
     const down = (e: PointerEvent) => {
       press = e.timeStamp;
@@ -163,24 +230,91 @@ export async function record(page: Page, session: CDPSession, path: Point[][]) {
       frame = requestAnimationFrame(tick);
     };
     let frame = requestAnimationFrame(tick);
-    return () => {
-      window.removeEventListener("pointerdown", down, true);
-      cancelAnimationFrame(frame);
-      if (tap && typeof start === "function")
-        document.startViewTransition = start;
-      return { press, frames, transitions };
+    return async (complete: boolean) => {
+      let timeout: number | undefined;
+      try {
+        if (complete) {
+          // R14: mark the final paint, without scoring the rest of the timeout.
+          if (pending)
+            await Promise.race([
+              pending,
+              new Promise((resolve) => {
+                timeout = window.setTimeout(resolve, 600);
+              }),
+            ]);
+          await new Promise(requestAnimationFrame);
+          console.timeStamp("measure-end");
+        }
+        return { press, frames, transitions };
+      } finally {
+        clearTimeout(timeout);
+        window.removeEventListener("pointerdown", down, true);
+        cancelAnimationFrame(frame);
+        if (tap && typeof start === "function")
+          document.startViewTransition = start;
+      }
     };
   }, path.length === 1);
   let sample;
+  let sends;
   try {
-    await play(page, session, path);
-    // R14: include the 240 ms slide and its final paint.
-    if (path.length === 1) await page.waitForTimeout(600);
-    await page.evaluate(() => new Promise(requestAnimationFrame));
+    sends = await play(page, session, path);
   } finally {
-    sample = await stop.evaluate((finish) => finish());
+    sample = await stop.evaluate(
+      (finish, complete) => finish(complete),
+      !!sends,
+    );
+    await stop.dispose();
   }
-  return sample;
+  return { ...sample, sends };
+}
+
+async function endTrace(session: CDPSession) {
+  type Result = { dataLossOccurred: boolean };
+  let finish!: (result: Result) => void;
+  const complete = new Promise<Result>((resolve) => {
+    finish = resolve;
+  });
+  session.once("Tracing.tracingComplete", finish);
+  try {
+    await session.send("Tracing.end");
+    if ((await complete).dataLossOccurred)
+      throw new Error("Incomplete Chrome trace");
+  } finally {
+    session.off("Tracing.tracingComplete", finish);
+  }
+}
+
+export async function record(page: Page, session: CDPSession, path: Point[][]) {
+  const events: TraceEvent[] = [];
+  const collect = ({ value }: { value: unknown[] }) => {
+    for (const event of value as TraceEvent[])
+      if (
+        event.name === "PipelineReporter" ||
+        event.name === "EventDispatch" ||
+        event.name === "TimeStamp"
+      )
+        events.push(event);
+  };
+  session.on("Tracing.dataCollected", collect);
+  try {
+    await session.send("Tracing.start", {
+      categories:
+        "benchmark,cc,viz,devtools.timeline,disabled-by-default-devtools.timeline.frame,input",
+      transferMode: "ReportEvents",
+    });
+    let sample;
+    try {
+      sample = await recordFrames(page, session, path);
+      // Let outstanding reporters finish after the marked window.
+      await page.waitForTimeout(150);
+    } finally {
+      await endTrace(session);
+    }
+    return { ...sample, ...scoreTrace(events, path.length === 1) };
+  } finally {
+    session.off("Tracing.dataCollected", collect);
+  }
 }
 
 type State = Awaited<ReturnType<typeof state>>;
@@ -222,10 +356,11 @@ async function measure(page: Page) {
     (route) => route.abort(),
   );
   const session = await page.context().newCDPSession(page);
+  await installHint(page);
   await ready(page);
   const idle = await refreshInterval(page);
   console.log(
-    `${values.dry ? "Dry" : "Phone"} idle refresh interval: ${idle.toFixed(2)} ms`,
+    `${values.dry ? "Dry" : "Phone"} hint=${values.hint}, idle refresh interval: ${idle.toFixed(2)} ms`,
   );
   if (!is60Hz(idle)) throw new Error("Expected 60 Hz (16.7 ms ± 10%)");
   const runs = [];
@@ -247,24 +382,52 @@ async function measure(page: Page) {
           console.log(
             `${label}: reduced motion=${before.reducedMotion}, View Transitions=${before.viewTransitions}`,
           );
-        const { press, frames, transitions } = await record(
-          page,
-          session,
-          path,
-        );
+        const {
+          press,
+          frames,
+          transitions,
+          sends,
+          dropped,
+          lateDropped,
+          latency,
+          renderOK,
+        } = await record(page, session, path);
+        const { slow, inputOK } = scoreInput(sends);
+        const input = inputOK ? "input OK" : "input late";
+        if (sends.length)
+          console.log(
+            `${label} move sends (ms): ${sends.map((ms) => ms.toFixed(2)).join(" ")}`,
+          );
         const reason = failure(action, before, await state(page));
         const { missed, late } = misses(frames, press);
         const mode = tap ? transitionMode(before, transitions) : "";
-        const limit = tap ? 2 : 0;
-        const ok = !reason && missed <= limit && late === 0;
-        runs.push({ mode, ok });
+        const ok = !reason && renderOK && inputOK;
+        runs.push({ action, run, mode, ok, dropped, latency });
         console.log(
-          `${ok ? "PASS" : "FAIL"} ${label}${mode ? " " + mode : ""}: ${frames.length} frames, ${missed} missed, ${late} after 100 ms${reason ? ", " + reason : ""}`,
+          `${ok ? "PASS" : "FAIL"} ${label}${mode ? " " + mode : ""}: ` +
+            `render ${renderOK ? "OK" : "FAIL"} dropped=${dropped} (${lateDropped} after 100 ms), ` +
+            `rAF missed=${missed} late=${late}, ${tap ? "press" : "first move"} to screen=${latency.toFixed(1)} ms, ` +
+            `${input}${tap ? "" : ` (${slow}/${sends.length} over 8 ms)`}${reason ? ", " + reason : ""}`,
         );
       } catch (error) {
         console.log(`FAIL ${label}: ${String(error).split("\n")[0]}`);
       }
     }
+  }
+  for (const action of actions) {
+    const scores = runs.filter((r) => r.action === action);
+    const drops = [1, 2, 3].map(
+      (n) => scores.find((r) => r.run === n)?.dropped ?? "-",
+    );
+    const times = scores.map((r) => r.latency).sort((a, b) => a - b);
+    const mid = Math.floor(times.length / 2);
+    const median =
+      times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
+    const from =
+      action === "Expand" || action === "Restore" ? "press" : "first move";
+    console.log(
+      `${action}: dropped=[${drops.join(", ")}], median ${from} to screen=${times.length ? median.toFixed(1) + " ms" : "-"}`,
+    );
   }
   const { total, passed, instant, instantPassed, exitCode } = runSummary(
     3 * actions.length,
