@@ -175,6 +175,18 @@ const FOOT: Record<string, string[]> = {
   insider: ["t = 159h of 160h", "dot size = trade size"],
 };
 
+// D8: one unit per pixel at the desktop button size.
+const barPaths = {
+  grip: "M3 1h2v2H3zM7 1h2v2H7zM3 5h2v2H3zM7 5h2v2H7zM3 9h2v2H3zM7 9h2v2H7z",
+  house: "M5 0h2v2h2v2h2v1h1v2h-2v4H7V7H5v4H2V7H0V5h1V4h2V2h2z",
+  maximize: "M0 1h4v2H2v2H0zM8 1h4v4h-2V3H8zM0 7h2v2h2v2H0zM10 7h2v4H8V9h2z",
+  restore: "M4 0h8v7h-2V2H4zM0 4h8v7H0zM2 6v3h4V6z",
+};
+
+function barIcon(name: keyof typeof barPaths) {
+  return `<svg class="${name}" viewBox="0 0 12 12" width="12" height="12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false"><path d="${barPaths[name]}"/></svg>`;
+}
+
 function windows(list: Project[], tints: Tints) {
   return LAYOUT.map(({ id, tool, x, y, w, h, bar, alt, demoH }) => {
     const project = list.find((p) => p.id === id);
@@ -186,7 +198,11 @@ function windows(list: Project[], tints: Tints) {
       ?.map((text) => `<span>${esc(text)}</span>`)
       .join("");
     return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
-      <div class="bar"><span class="grip" aria-hidden="true">⠿</span>${title}<button type="button" class="home" aria-label="Send ${name} home">⌂</button><button type="button" class="expand" aria-label="Expand ${name}" hidden>⤢</button></div>
+      <div class="bar">
+        ${barIcon("grip")}${title}
+        <button type="button" class="home" aria-label="Send ${name} home">${barIcon("house")}</button>
+        <button type="button" class="expand" aria-label="Expand ${name}" hidden>${barIcon("maximize")}${barIcon("restore")}</button>
+      </div>
       ${project ? about(project, tints) : ""}
       <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture></div>
       ${footer ? `<div class="wfoot">${footer}</div>` : ""}

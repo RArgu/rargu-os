@@ -63,7 +63,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run site:e2e` (`requests.spec.ts`, `speed.spec.ts`); `node scripts/measure-phone.ts --dry` against
     the preview in desktop Chromium (no phone needed)
   - Files: `tests/site-e2e/requests.spec.ts`, `tests/site-e2e/speed.spec.ts`, `scripts/measure-phone.ts`
-- [ ] **T9b** Bar icons (D8, added 2026-12-14 by the owner's request)
+- [x] **T9b** Bar icons (D8, added 2026-12-14 by the owner's request)
   - Acceptance: grip, home, Expand and Restore are inline SVG on one pixel grid, in `currentColor`, crisp at pixel
     ratios 1, 2 and 2.625; the button names (`aria-label`) do not change; a press state shows within one frame; the
     Expand and Restore swap animates only without reduced motion; R17.c focus contrast still passes; Go/no-go 2 still

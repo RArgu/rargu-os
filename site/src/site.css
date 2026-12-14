@@ -268,9 +268,16 @@ html.sheet,
   flex: 1;
   overflow-wrap: anywhere;
 }
+.bar svg {
+  pointer-events: none;
+  flex: none;
+}
 .bar .grip {
   opacity: 0.7;
-  letter-spacing: -2px;
+}
+.bar button:not([hidden]) {
+  display: grid;
+  place-items: center;
 }
 .bar button {
   cursor: pointer;
@@ -280,16 +287,18 @@ html.sheet,
   border: 2px solid var(--outline);
   background: var(--chrome);
   padding: 0;
-  font-family: var(--font-display);
-  font-size: 13px;
   line-height: 1;
   color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+.bar button:enabled:active svg {
+  translate: 0 1px;
 }
 .bar button:focus-visible {
-  /* R17: ink contrasts with the button chrome in both themes and Notes. */
+  /* D8, R17.c: keep the ring clear of the icon in an 18px button. */
   outline-color: var(--ink);
-  outline-width: min(var(--ring, 2px), 4px);
-  outline-offset: calc(-3px - min(var(--ring, 2px), 4px));
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px var(--chrome);
 }
 @media (pointer: coarse) {
   /* R9: let the still give the taller bar room without clipping the footer. */
@@ -316,6 +325,15 @@ html.sheet,
   .sheet .bar button {
     width: 44px;
     height: 44px;
+  }
+  .sheet .bar svg {
+    width: 24px;
+    height: 24px;
+  }
+  .bar button:focus-visible {
+    outline-width: min(var(--ring, 2px), 4px);
+    outline-offset: calc(-3px - min(var(--ring, 2px), 4px));
+    box-shadow: none;
   }
   .sheet .bar .done {
     width: auto;
@@ -461,7 +479,9 @@ html.sheet,
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sheet-win[popover] :is(.grip, .home) {
+/* D8: the popover state selects the icon in the same frame as the label. */
+.sheet-win:not([popover]) .bar .restore,
+.sheet-win[popover] .bar :is(.grip, .home, .maximize) {
   display: none;
 }
 .sheet-win[popover] .demo-area {
@@ -758,6 +778,9 @@ html.sheet,
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
+  .bar button:hover:not(:focus-visible) {
+    background: color-mix(in srgb, var(--chrome) 88%, currentColor);
+  }
   .cta a:hover:not(:focus-visible) {
     box-shadow: 3px 3px 0 var(--shadow);
   }

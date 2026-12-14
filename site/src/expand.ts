@@ -87,7 +87,6 @@ export function expand(
         el.removeAttribute("popover");
         el.removeAttribute("aria-modal");
       }
-      button.textContent = open ? "⤡" : "⤢";
       button.setAttribute(
         "aria-label",
         open ? label.replace("Expand", "Restore") : label,
