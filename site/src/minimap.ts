@@ -19,15 +19,22 @@ export function minimap(
   function rect() {
     const el = document.createElement("span");
     mini.append(el);
-    return el;
+    // Go/no-go 1: compare the original strings before CSS rounds the coordinates.
+    let last = "";
+    function transform(value: string) {
+      if (value === last) return;
+      el.style.transform = value;
+      last = value;
+    }
+    return { el, transform };
   }
   const marks = boxes.map(({ el, tool }) => {
-    const mark = rect();
+    const { el: mark, transform } = rect();
     mark.dataset.mark = el.dataset.win;
     if (tool) mark.className = "tool";
-    return mark;
+    return transform;
   });
-  const viewBox = rect();
+  const { el: viewBox, transform: moveView } = rect();
   viewBox.className = "view";
   let boxWidth = 0;
   let boxHeight = 0;
@@ -62,8 +69,7 @@ export function minimap(
       const { x, y } = midpoint(win);
       const w = Math.max(2, win.w * map.z);
       const h = Math.max(2, win.h * map.z);
-      marks[i].style.transform =
-        `translate(${x - w / 2}px, ${y - h / 2}px) scale(${w}, ${h})`;
+      marks[i](`translate(${x - w / 2}px, ${y - h / 2}px) scale(${w}, ${h})`);
     });
 
     // R10, owner's T11 preview: four scaled edges split at fractional pixel ratios.
@@ -86,7 +92,7 @@ export function minimap(
     const p = midpoint(frame);
     const x = snap(left + p.x) - left - w / 2;
     const y = snap(top + p.y) - top - h / 2;
-    viewBox.style.transform = `translate(${x}px, ${y}px)`;
+    moveView(`translate(${x}px, ${y}px)`);
   }
 
   function point(e: PointerEvent) {

@@ -37,7 +37,7 @@ function depth(p: number, start: number, size: number) {
 }
 
 export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
-  const dirty = new Set<Win>();
+  const dirty = new Map<Win, Point>();
   let top = 0;
   let held:
     | {
@@ -52,9 +52,12 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
 
   function place(win: Win, x: number, y: number) {
     if (win.x === x && win.y === y) return;
+    // Go/no-go 1: two moves can cancel before the next frame.
+    const painted = dirty.get(win);
+    if (!painted) dirty.set(win, { x: win.x, y: win.y });
+    else if (painted.x === x && painted.y === y) dirty.delete(win);
     win.x = x;
     win.y = y;
-    dirty.add(win);
     sheet.schedule();
   }
 
@@ -179,7 +182,8 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       follow();
     }
     if (!dirty.size) return false;
-    for (const { el, x, y } of dirty) el.style.translate = `${x}px ${y}px`;
+    for (const { el, x, y } of dirty.keys())
+      el.style.translate = `${x}px ${y}px`;
     dirty.clear();
     return true;
   }

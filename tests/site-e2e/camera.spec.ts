@@ -463,6 +463,46 @@ test("R6.b, R6.d, R7.a a pan on a still becomes a pinch without layout reads", a
   expect(await reads.jsonValue()).toEqual([]);
 });
 
+test("Go/no-go 1 a pinch writes each new ring width only on the focused window", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Touch profiles");
+  await openSheet(page);
+  const writes = await page.evaluateHandle(() => {
+    const world = document.getElementById("world")!;
+    const win = world.querySelector<HTMLElement>("[data-win]")!;
+    const rings = { world: [] as string[], focused: [] as string[] };
+    const set = CSSStyleDeclaration.prototype.setProperty;
+    CSSStyleDeclaration.prototype.setProperty = function (
+      name,
+      value,
+      priority,
+    ) {
+      if (name === "--ring") {
+        if (this === world.style) rings.world.push(value!);
+        if (this === win.style) rings.focused.push(value!);
+      }
+      set.call(this, name, value, priority);
+    };
+    win.focus({ preventScroll: true });
+    return rings;
+  });
+  const start = await camera(page);
+  const touch = await touchAt(page, 270);
+  await touch("touchStart", 100);
+  await touch("touchStart", 100, 200);
+  for (const x of [230, 240, 250, 300]) {
+    await touch("touchMove", 100, x);
+    expect((await camera(page)).z).toBeCloseTo((start.z * (x - 100)) / 100, 4);
+  }
+  await touch("touchCancel");
+  expect(await writes.jsonValue()).toEqual({
+    world: [],
+    focused: ["4px", "3px", "2px"],
+  });
+});
+
 test("R7.a, R7.b a 64-move pan has at most eight layouts and input reads none", async ({
   page,
   browserName,

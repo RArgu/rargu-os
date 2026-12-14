@@ -115,3 +115,107 @@ A phone trace (`Tracing.start` in a temporary copy of the script) showed: pinch,
 about 10 ms of `Document::recalcStyle`; pan, no long main-thread task, raster tasks of 4 to 6 ms and one 17 ms GPU task.
 Inferred: `render()` writes the inherited custom property `--ring` on the world on every zoom change, and the first
 camera frame waits for tiles. The owner chose one more fix round (2026-12-14).
+
+## Round 6
+
+**Observed** with `git diff` and `git grep -n` against `225abbf` on 2026-12-14.
+
+- `site/src/main.ts:78-86,133-134` sets `--ring` on the focused element inside the world. It checks the inline
+  value on focus and zoom. The width stays `ceil(2 / z)` px. A pinch with focus outside the world writes no ring.
+- `site/src/site.css:452-455` keeps the expanded window and its focused control at 2 px. The inline width applies
+  again on Restore. The colors, backing bands and button limit stay the same at lines 170-172, 232-239 and 333-335.
+- `site/src/main.ts:75,88-90,111-144,200-204` skips repeated layer hints, grid positions and rounded percentages.
+  An active glide still requests its next frame if the camera has not moved. The transform now waits for a change.
+  The grid size already depended only on a change in zoom.
+- `site/src/minimap.ts:19-37,67-73,84-95` compares the last transform string for each mark and the view box.
+  The view box already skipped unchanged widths and heights.
+- `site/src/windows.ts:40,53-62,184-188` already skipped identical coordinates and rendered only moved windows.
+  It now drops a pending translation when two moves cancel before the frame.
+- `site/src/panel.ts:75-78` already skipped `aria-current` when the nearest project stayed the same. No edit.
+  Only startup and resize set `--view-right`, `--view-bottom` and `--bar-zoom` (`site/src/main.ts:27-50,66,155-157,184-189`).
+  The diff adds no layer, containment rule or layout read.
+
+**Inferred** — Scoping the ring may reduce the style cost of the pinch in the lead's trace at lines 114-117.
+The trace also showed raster and GPU work during a pan. The effect on missed refreshes is **Unverified**.
+
+### Regression test
+
+**Observed** with `git diff` — `tests/site-e2e/camera.spec.ts:419-429,466-504` uses CDP touch on both phone profiles.
+It counts `setProperty` calls after startup. It focuses the first window and checks the zoom after each of four moves.
+It expects zero world writes and one write each of 4, 3 and 2 px on the window, including the initial focus.
+
+### Commands and results
+
+**Observed** in PowerShell at the repository root. For the Node and npm checks I set the test fixture and offline mode.
+
+```powershell
+$env:DPOS_EMAIL='tests/fixtures/sheet-content/email.json'
+$env:npm_config_offline='true'
+```
+
+| Command | Result |
+| --- | --- |
+| `git status --short --branch`, `git branch --show-current`, `git rev-parse --short HEAD`, `git log -1 --oneline` | Exit 0. Clean start on `spec-017-sheet` at `225abbf`. Git warned that it could not read the global ignore file. |
+| `Get-Content`, `Get-ChildItem`, `git grep -n`, `git ls-files --eol` | Exit 0. Inspected the instructions, spec, code, tests and settings. All six files use LF. |
+| `node --version` | Exit 0. `v24.15.0`. |
+| `node --input-type=commonjs` with an inline jsdom check | Original code exited 1 at 360 px. The world received `["3px","3px","3px","2px"]`. The focused window received `[]`. After the ring change, exit 0 at both widths. |
+| `node --input-type=commonjs` with additional setter counters | Exit 1 before the window fix. Two opposite Alt+Arrow moves repeated `window.translate 384px 100px`. Exit 0 after the fix and on the final run below. |
+| `node node_modules/prettier/bin/prettier.cjs --write site/src/main.ts site/src/minimap.ts site/src/site.css tests/site-e2e/camera.spec.ts` | Exit 0. Only the test needed formatting. |
+| `node node_modules/prettier/bin/prettier.cjs --write site/src/windows.ts` | Exit 0. Formatted `windows.ts`. |
+| `npm run lint` | Exit 1. PowerShell rejected unsigned `C:\Program Files\nodejs\npm.ps1` with `PSSecurityException` and `UnauthorizedAccess`. |
+| `npm.cmd run lint` | Exit 0 twice. ESLint passed. Prettier reported `All matched files use Prettier code style!` |
+| `node node_modules/typescript/bin/tsc --noEmit` | Exit 0 twice. No diagnostics. |
+| `node --input-type=commonjs` with `node:zlib` and `git show HEAD:site/src/<file>` | Exit 0. Separate gzip sizes for all 11 source files totaled 20,490 bytes before and 20,938 after (+448). |
+| `git diff`, `git diff --stat`, `git diff --check` | Exit 0. Before this report, five files changed, 94 insertions and 22 deletions. No whitespace errors. |
+
+The in-memory check used the nine window positions, simulated pointer capture and a manual frame clock.
+It ran the sheet code with synthetic pointer, wheel and keyboard input. It did not run Playwright.
+
+```text
+360 pinch {"world":[],"focused":["4px","3px","2px"]}
+360 PASS focus changes, zoom limits and press cleanup
+360 PASS whole grid step, eight small zoom steps
+360 repeat property writes []
+360 PASS no duplicate writes
+360 PASS no geometry reads, panel updates 4
+360 PASS reduced motion at release and mid-glide
+390 pinch {"world":[],"focused":["4px","3px","2px"]}
+390 PASS focus changes, zoom limits and press cleanup
+390 PASS whole grid step, eight small zoom steps
+390 repeat property writes []
+390 PASS no duplicate writes
+390 PASS no geometry reads, panel updates 4
+390 PASS reduced motion at release and mid-glide
+```
+
+**Unverified** — Go/no-go 2 counts built assets (`site/checks.ts:38-40,70,89-90`, `tests/site-e2e/requests.spec.ts:36-45`).
+The source sizes cannot confirm that limit. The browser checks for R7, R8, R15 and R17.c remain with the lead.
+
+Deviations: None. This requested report is the only edit outside the source and test paths.
+
+Worked around: None. The Windows npm launcher ran in the same sandbox. I did not start esbuild or copy the repository.
+
+Hindsight: Three different zoom levels produced the same 3 px width. Counting writes caught the repeats that a final width check would miss.
+
+### Handoff
+
+- **Branch and head** — `spec-017-sheet` at `225abbf`. No commit, push or deploy.
+- **Done** — Scoped the ring, skipped duplicate writes, added the phone regression test and ran lint, TypeScript and the DOM checks.
+- **Not done** — Vitest, the production build, Playwright, built gzip size and the S22+ measurement.
+- **Files touched** — `site/src/main.ts`, `site/src/minimap.ts`, `site/src/site.css`, `site/src/windows.ts`, `tests/site-e2e/camera.spec.ts` and `docs/specs/017-new-sheet/build-T11-phone-fix.md`.
+- **Next step** — Claude reviews the diff and runs `npm test`, `npm run site:build` and `npm run site:e2e` with the fixture.
+  Check the 27 KiB limit and focus contrast in both themes. Run `node scripts/measure-phone.ts` on the S22+ in portrait at 60 Hz.
+- **Method** — agent-skills: n/a (builder)
+
+### Lead verification, round 6 (Claude, 2026-12-14)
+
+**observed**, base `225abbf`. `--ring` now lives on the focused element only (`updateRing`); the four rules that read it
+read it on the focused element or its child (`site/src/site.css:171,235,334-335`), and `#card` keeps its 2 px fallback.
+Other per-frame writes are skipped when unchanged.
+
+| Check | Command | Result |
+|---|---|---|
+| Lint | `npm run lint` | Pass |
+| Build and size | fixture `site:build` | Pass, 11,642 bytes gzip |
+| Site e2e | `npm run site:e2e` | 241 passed, 0 failed |
+| Phone (S22+, portrait, 60 Hz) | `node scripts/measure-phone.ts` | 15/21. Drags 6/6, pinch 2/3, paper pan 1/3, still pan 1/3, Expand 2/3 (run 1: 3 missed, 1 after 100 ms), Restore 3/3. Every pan and pinch miss is 1, within 100 ms |

@@ -449,8 +449,11 @@ html.sheet,
 }
 
 /* R14: the same window leaves the camera's coordinate system in the top layer. */
+.sheet .sheet-win[popover],
+.sheet .sheet-win[popover] :focus {
+  --ring: 2px !important; /* Override the focused element's inline zoom width. */
+}
 .sheet .sheet-win[popover] {
-  --ring: 2px;
   --bar-zoom: 1;
   position: fixed;
   inset: 0;

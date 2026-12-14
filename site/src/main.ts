@@ -72,7 +72,22 @@ function start(signal: AbortSignal) {
   let release = 0;
   let frame = 0;
   let painted: Camera | undefined;
+  let gridPosition = "";
   let refreshMap = false;
+
+  // Go/no-go 1: only the focused element needs the zoomed ring width.
+  function updateRing() {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || !world.contains(el)) return;
+    const ring = `${Math.ceil(2 / camera.z)}px`;
+    if (el.style.getPropertyValue("--ring") !== ring)
+      el.style.setProperty("--ring", ring);
+  }
+  world.addEventListener("focusin", updateRing, { signal });
+
+  function hint(value: string) {
+    if (world.style.willChange !== value) world.style.willChange = value;
+  }
 
   function schedule() {
     frame ||= requestAnimationFrame(render);
@@ -99,28 +114,32 @@ function start(signal: AbortSignal) {
       mark();
       refreshMap = false;
     }
-    if (!changed && !motion) {
-      // Approach 4: an idle layer can keep text blurry.
-      if (!pressed.size) world.style.willChange = "";
-      return;
-    }
-    if (painted && (!pressed.size || motion)) {
-      world.style.willChange = "transform";
+    if (motion || (painted && changed && !pressed.size)) {
+      hint("transform");
       schedule();
+    } else if (!pressed.size) {
+      // Approach 4: an idle layer can keep text blurry.
+      hint("");
     }
+    if (!changed) return;
     world.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
     // R8: keep the grid in screen space, even far from the origin.
     const major = 120 * z;
-    vp.style.backgroundPosition = `${x % major}px ${y % major}px`;
+    const position = `${x % major}px ${y % major}px`;
+    if (position !== gridPosition) {
+      vp.style.backgroundPosition = position;
+      gridPosition = position;
+    }
     if (painted?.z !== z) {
-      world.style.setProperty("--ring", `${Math.ceil(2 / z)}px`);
+      updateRing();
       const size = (p: number) => `${p}px ${p}px`;
       // Under 8 px apart the minor lines turn the paper into a mesh.
       const minor = 24 * z < 8 ? major : 24 * z;
       vp.style.backgroundSize = [major, major, minor, minor]
         .map(size)
         .join(",");
-      percent.value = `${Math.round(z * 100)}%`;
+      const label = `${Math.round(z * 100)}%`;
+      if (percent.value !== label) percent.value = label;
     }
     painted = camera;
   }
@@ -182,7 +201,7 @@ function start(signal: AbortSignal) {
       // Go/no-go 1: prepare the world before the first camera move.
       sheet.stop();
       pressed.add(target);
-      world.style.willChange = "transform";
+      hint("transform");
     },
     release(target) {
       if (pressed.delete(target)) schedule();
