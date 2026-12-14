@@ -27,26 +27,21 @@ export function minimap(
     if (tool) mark.className = "tool";
     return mark;
   });
-  const edges = [rect(), rect(), rect(), rect()];
+  const viewBox = rect();
+  viewBox.className = "view";
+  let boxWidth = 0;
+  let boxHeight = 0;
   let map: Camera;
   let held:
     { id: number; press: Point; offset: Point; dragged: boolean } | undefined;
 
-  function paint(el: HTMLElement, x: number, y: number, w: number, h: number) {
-    el.style.transform = `translate(${x}px, ${y}px) scale(${w}, ${h})`;
-  }
-
-  // R10: keep a distant mark centered when it reaches the 2 px minimum.
-  function project(box: Box) {
-    const w = Math.max(2, box.w * map.z);
-    const h = Math.max(2, box.h * map.z);
-    const p = toScreen(map, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
-    return { x: p.x - w / 2, y: p.y - h / 2, w, h };
+  function midpoint(box: Box) {
+    return toScreen(map, { x: box.x + box.w / 2, y: box.y + box.h / 2 });
   }
 
   function draw() {
     const { camera, view } = sheet;
-    const { width, height } = view.mini;
+    const { left, top, width, height } = view.mini;
     const frame = {
       ...toSheet(camera, { x: 0, y: 0 }),
       w: view.w / camera.z,
@@ -63,14 +58,35 @@ export function minimap(
       };
     }
     boxes.forEach((win, i) => {
-      const { x, y, w, h } = project(win);
-      paint(marks[i], x, y, w, h);
+      // R10: keep a distant mark centered at the 2 px minimum.
+      const { x, y } = midpoint(win);
+      const w = Math.max(2, win.w * map.z);
+      const h = Math.max(2, win.h * map.z);
+      marks[i].style.transform =
+        `translate(${x - w / 2}px, ${y - h / 2}px) scale(${w}, ${h})`;
     });
-    const { x, y, w, h } = project(frame);
-    paint(edges[0], x, y, w, 2);
-    paint(edges[1], x, y + h - 2, w, 2);
-    paint(edges[2], x, y, 2, h);
-    paint(edges[3], x + w - 2, y, 2, h);
+
+    // R10, owner's T11 preview: four scaled edges split at fractional pixel ratios.
+    const dpr = devicePixelRatio;
+    const snap = (px: number) => Math.round(px * dpr) / dpr;
+    // Leave a clear center between the two 2 px borders even at a distance.
+    const size = (length: number) =>
+      2 * snap(Math.max(3, (length * map.z) / 2));
+    // R7: snapping the half-sizes separately keeps translation from resizing the box.
+    const w = size(frame.w);
+    const h = size(frame.h);
+    if (boxWidth !== w) {
+      viewBox.style.width = `${w}px`;
+      boxWidth = w;
+    }
+    if (boxHeight !== h) {
+      viewBox.style.height = `${h}px`;
+      boxHeight = h;
+    }
+    const p = midpoint(frame);
+    const x = snap(left + p.x) - left - w / 2;
+    const y = snap(top + p.y) - top - h / 2;
+    viewBox.style.transform = `translate(${x}px, ${y}px)`;
   }
 
   function point(e: PointerEvent) {

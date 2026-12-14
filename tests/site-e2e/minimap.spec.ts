@@ -176,37 +176,100 @@ async function readMap(page: Page) {
       const { x, y, width, height } = el.getBoundingClientRect();
       return { x, y, width, height };
     };
-    const edges = [...mini.querySelectorAll("span:not([data-mark])")].map(rect);
+    const views = mini.querySelectorAll(":scope > :not([data-mark])");
     const marks = [...mini.querySelectorAll<HTMLElement>("[data-mark]")].map(
       (el) => ({ ...rect(el), id: el.dataset.mark! }),
     );
     return {
       map: rect(mini),
       marks,
-      edges,
-      view: { ...edges[0], height: edges[2].height },
+      count: views.length,
+      view: rect(views[0]),
     };
   });
 }
 
-test("R10.b all nine marks and the view box track a real 5,000 px drag", async ({
-  page,
-}) => {
-  await dragFar(page);
-  const { map, view, edges, marks } = await readMap(page);
+// R10: use the camera-transformed windows and viewport, before the border snaps.
+async function checkView(page: Page) {
+  const { map, view, marks, count } = await readMap(page);
+  expect(count).toBe(1);
+  const { width, height } = page.viewportSize()!;
   const windows = await page.locator("[data-win]").evaluateAll((els) =>
     els.map((el) => {
       const { x, y, width, height } = el.getBoundingClientRect();
       return { id: el.getAttribute("data-win"), x, y, width, height };
     }),
   );
+  const left = Math.min(0, ...windows.map((w) => w.x));
+  const top = Math.min(0, ...windows.map((w) => w.y));
+  const right = Math.max(width, ...windows.map((w) => w.x + w.width));
+  const bottom = Math.max(height, ...windows.map((w) => w.y + w.height));
+  const scale = Math.min(
+    (map.width - 12) / (right - left),
+    (map.height - 12) / (bottom - top),
+  );
+  const x = map.x + (map.width - (left + right) * scale) / 2;
+  const y = map.y + (map.height - (top + bottom) * scale) / 2;
+  near(view.x, x);
+  near(view.y, y);
+  near(view.width, width * scale);
+  near(view.height, height * scale);
+  near(view.x + view.width, x + width * scale);
+  near(view.y + view.height, y + height * scale);
+  return { map, view, marks, windows, x, y, scale };
+}
+
+test.describe("R10.b at fractional device scale", () => {
+  test.use({ deviceScaleFactor: 1.25 });
+
+  test("one closed view box follows the camera through pan and zoom", async ({
+    page,
+  }) => {
+    async function checkBorder() {
+      const { view } = await checkView(page);
+      const { widths, style, dpr } = await page
+        .locator("#mini > :not([data-mark])")
+        .evaluate((el) => {
+          const css = getComputedStyle(el);
+          return {
+            widths: [
+              css.borderTopWidth,
+              css.borderRightWidth,
+              css.borderBottomWidth,
+              css.borderLeftWidth,
+            ],
+            style: css.borderStyle,
+            dpr: devicePixelRatio,
+          };
+        });
+      expect(style).toBe("solid");
+      expect(new Set(widths).size).toBe(1);
+      expect(Math.abs(parseFloat(widths[0]) - 2) * dpr).toBeLessThan(1);
+      for (const edge of [
+        view.x,
+        view.y,
+        view.x + view.width,
+        view.y + view.height,
+      ])
+        expect(edge * dpr).toBeCloseTo(Math.round(edge * dpr), 1);
+      return view;
+    }
+    const start = await checkBorder();
+    await wheel(page, { deltaX: 420, deltaY: 210 });
+    const pan = await checkBorder();
+    expect(pan.x).not.toBe(start.x);
+    await wheel(page, { ctrlKey: true, deltaY: -40 });
+    expect((await checkBorder()).width).toBeLessThan(pan.width);
+  });
+});
+
+test("R10.b all nine marks and the view box track a real 5,000 px drag", async ({
+  page,
+}) => {
+  await dragFar(page);
+  const { map, view, marks, windows, x, y, scale } = await checkView(page);
   expect(marks).toHaveLength(9);
-  expect(edges).toHaveLength(4);
-  const scale = view.width / page.viewportSize()!.width;
-  near(view.height, page.viewportSize()!.height * scale);
-  near(edges[1].y + edges[1].height, view.y + view.height);
-  near(edges[3].x + edges[3].width, view.x + view.width);
-  for (const box of [...marks, ...edges]) {
+  for (const box of [...marks, view]) {
     expect(box.x).toBeGreaterThan(map.x);
     expect(box.y).toBeGreaterThan(map.y);
     expect(box.x + box.width).toBeLessThan(map.x + map.width);
@@ -214,8 +277,8 @@ test("R10.b all nine marks and the view box track a real 5,000 px drag", async (
   }
   for (const win of windows) {
     const mark = marks.find((m) => m.id === win.id)!;
-    near(mark.x, view.x + win.x * scale);
-    near(mark.y, view.y + win.y * scale);
+    near(mark.x, x + win.x * scale);
+    near(mark.y, y + win.y * scale);
     near(mark.width, win.width * scale);
     near(mark.height, win.height * scale);
     expect(Math.min(mark.width, mark.height)).toBeGreaterThanOrEqual(2);
@@ -231,14 +294,14 @@ test("R10.c click centers a point and a drag holds the grab and the scale", asyn
 }) => {
   const { width, height } = page.viewportSize()!;
   const start = await camera(page);
-  const { view } = await readMap(page);
+  const { view, x: left, y: top, scale } = await checkView(page);
   const x = Math.round(view.x + view.width * 0.7);
   const y = Math.round(view.y + view.height * 0.6);
   await page.mouse.click(x, y);
   const clicked = await camera(page);
-  near(clicked.x, start.x + width / 2 - ((x - view.x) * width) / view.width);
-  near(clicked.y, start.y + height / 2 - ((y - view.y) * height) / view.height);
-  const before = await readMap(page);
+  near(clicked.x, start.x + width / 2 - (x - left) / scale);
+  near(clicked.y, start.y + height / 2 - (y - top) / scale);
+  const before = await checkView(page);
   const grabX = Math.round(before.view.x + before.view.width * 0.3);
   const grabY = Math.round(before.view.y + before.view.height * 0.4);
   await page.mouse.move(grabX, grabY);
@@ -250,8 +313,8 @@ test("R10.c click centers a point and a drag holds the grab and the scale", asyn
     near(held.view.x, before.view.x - d);
     near(held.view.y, before.view.y - d);
     const c = await camera(page);
-    near(c.x, clicked.x + (d * width) / before.view.width);
-    near(c.y, clicked.y + (d * height) / before.view.height);
+    near(c.x, clicked.x + d / before.scale);
+    near(c.y, clicked.y + d / before.scale);
   }
   await page.mouse.up();
   const after = await readMap(page);
