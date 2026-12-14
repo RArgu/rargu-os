@@ -3,6 +3,7 @@ import { inApp, type liveAreas } from "./live.ts";
 import type { windows } from "./windows.ts";
 
 export interface Sheet {
+  expanded: boolean;
   readonly camera: Camera;
   readonly view: {
     w: number;
@@ -66,7 +67,7 @@ export function gestures(
   }
 
   function down(e: PointerEvent) {
-    if (e.button !== 0 || fingers.size >= 2) return;
+    if (sheet.expanded || e.button !== 0 || fingers.size >= 2) return;
     if (!fingers.size && !e.isPrimary) return;
     if (drag) {
       e.preventDefault(); // R13 rule 2: the second finger cannot join a drag.
@@ -187,14 +188,14 @@ export function gestures(
   vp.addEventListener(
     "dragstart",
     (e) => {
-      if (!inApp(e)) e.preventDefault();
+      if (!sheet.expanded && !inApp(e)) e.preventDefault();
     },
     options,
   );
   vp.addEventListener(
     "click",
     (e) => {
-      if (!e.detail || !cancelClick) return;
+      if (sheet.expanded || !e.detail || !cancelClick) return;
       e.preventDefault();
       e.stopPropagation();
     },
@@ -205,7 +206,7 @@ export function gestures(
   vp.addEventListener(
     "wheel",
     (e) => {
-      if (inApp(e)) return;
+      if (sheet.expanded || inApp(e)) return;
       e.preventDefault();
       if (safari || pinch) return;
       const unit =
@@ -223,7 +224,7 @@ export function gestures(
   vp.addEventListener(
     "gesturestart",
     (e) => {
-      if (inApp(e)) return;
+      if (sheet.expanded || inApp(e)) return;
       e.preventDefault();
       if (fingers.size) return;
       sheet.stop();
@@ -288,7 +289,7 @@ export function gestures(
     "keydown",
     (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (inApp(e)) return;
+      if (sheet.expanded || inApp(e)) return;
       if (!Object.hasOwn(keys, e.key)) return;
       if (
         e.target instanceof Element &&

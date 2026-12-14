@@ -47,6 +47,7 @@
   --accent-2: #29adff;
   --chrome: #c2c3c7;
   --win-bg: #ffffff;
+  --note-bg: #fff3a8;
   --outline: #1d2b53;
   --shadow: #1d2b53;
   --grid: rgba(29, 43, 83, 0.07);
@@ -412,7 +413,7 @@ html.sheet,
 }
 
 .sheet-win[data-win="notes"] {
-  --win-bg: #fff3a8;
+  --win-bg: var(--note-bg);
   --accent: #f4dc6b;
   --title-ink: #3b2a14;
   --chrome: #e8cf55;
@@ -427,6 +428,109 @@ html.sheet,
   height: 14px;
   background: linear-gradient(135deg, transparent 50%, #e8cf55 50%);
   pointer-events: none;
+}
+
+/* R14: the same window leaves the camera's coordinate system in the top layer. */
+.sheet .sheet-win[popover] {
+  --ring: 2px;
+  --bar-zoom: 1;
+  position: fixed;
+  inset: 0;
+  translate: none !important; /* R9 writes the dragged position inline. */
+  width: var(--view-right);
+  height: var(--view-bottom);
+  max-width: none;
+  max-height: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet-win[popover] .bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  flex: none;
+  cursor: auto;
+}
+.sheet-win[popover] .t {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sheet-win[popover] :is(.grip, .home) {
+  display: none;
+}
+.sheet-win[popover] .demo-area {
+  flex: 1;
+  min-height: 120px;
+}
+.sheet-win[popover] .demo-area :is(picture, img) {
+  height: 100%;
+  object-fit: contain;
+}
+
+/* R14.b: the snapshots cross-fade inside a solid box with its own shadow. */
+.resizing {
+  view-transition-name: win;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(win),
+::view-transition-group(win-small) {
+  background: var(--win-bg);
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+::view-transition-group(win) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.3, 1, 0.5, 1);
+}
+:root:has(.resizing[data-win="notes"])::view-transition-group(win) {
+  background: var(--note-bg);
+}
+::view-transition-image-pair(win) {
+  overflow: clip;
+}
+::view-transition-old(win),
+::view-transition-new(win) {
+  height: 100%;
+}
+
+/* R14.c: the small snapshot stays on the sheet in both directions. */
+@media (max-width: 760px) {
+  .resizing {
+    view-transition-name: win-small;
+  }
+  .resizing[popover] {
+    view-transition-name: win-big;
+  }
+  ::view-transition-old(win-small),
+  ::view-transition-new(win-small) {
+    animation: none;
+  }
+  ::view-transition-group(win-big) {
+    z-index: 1;
+  }
+  ::view-transition-new(win-big) {
+    animation: slide 240ms ease-out both;
+  }
+  ::view-transition-old(win-big) {
+    animation: slide 240ms ease-out reverse both;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 /* R11: the panel precedes the windows in both layouts. */

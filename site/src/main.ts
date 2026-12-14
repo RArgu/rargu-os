@@ -8,6 +8,7 @@ import {
   type Point,
 } from "./camera";
 import { initMail } from "./email";
+import { expand } from "./expand";
 import { gestures, type Sheet } from "./gestures";
 import { liveAreas } from "./live";
 import { minimap } from "./minimap";
@@ -123,6 +124,7 @@ function start(signal: AbortSignal) {
   }
 
   function move(next: Camera) {
+    if (sheet.expanded) return;
     atStart = false;
     motion = undefined;
     camera = next;
@@ -132,7 +134,7 @@ function start(signal: AbortSignal) {
   function resize() {
     const previous = view;
     view = measure();
-    if (atStart) camera = view.start;
+    if (atStart && !sheet.expanded) camera = view.start;
     if (
       view.w !== previous.w ||
       view.h !== previous.h ||
@@ -150,6 +152,7 @@ function start(signal: AbortSignal) {
   observer.observe(mini);
   window.visualViewport?.addEventListener("resize", resize, { signal });
   const sheet: Sheet = {
+    expanded: false,
     schedule,
     get camera() {
       return camera;
@@ -175,13 +178,18 @@ function start(signal: AbortSignal) {
   const live = liveAreas(boxes, sheet, signal);
   const cancel = gestures(vp, sheet, wins, live, signal);
   const map = minimap(mini, boxes, sheet, refresh, signal);
+  function stopInput() {
+    cancel();
+    map.release();
+    sheet.stop();
+  }
+  expand(boxes, sheet, stopInput, reduce, signal);
   const mark = panel(
     card,
     boxes,
     sheet,
     (win) => {
-      cancel();
-      map.release();
+      stopInput();
       if (win) wins.go(win);
       else {
         wins.reset();

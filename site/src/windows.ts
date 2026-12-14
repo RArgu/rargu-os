@@ -90,6 +90,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     el.addEventListener(
       "focusin",
       () => {
+        if (sheet.expanded) return; // R14: also covers focus returning to Expand.
         front(win);
         // R17: pointer focus must not move a button out from under a press.
         if (!el.matches(":active")) reveal(win);
@@ -100,7 +101,8 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     el.querySelector(".bar")!.addEventListener(
       "dblclick",
       (e) => {
-        if (!(e.target as Element).closest("button")) reset();
+        if (!sheet.expanded && !(e.target as Element).closest("button"))
+          reset();
       },
       { signal },
     );
@@ -108,7 +110,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       "keydown",
       (e) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        if (inApp(e)) return;
+        if (sheet.expanded || inApp(e)) return;
         if (e.altKey && Object.hasOwn(steps, e.key)) {
           const [dx, dy] = steps[e.key];
           place(win, win.x + dx, win.y + dy);
