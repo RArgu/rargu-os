@@ -3,7 +3,14 @@ import type { windows } from "./windows.ts";
 
 export interface Sheet {
   readonly camera: Camera;
-  readonly view: { w: number; h: number; free: Box; barHeight: number };
+  readonly view: {
+    w: number;
+    h: number;
+    free: Box;
+    barHeight: number;
+    mini: DOMRect;
+    mapbox: DOMRect;
+  };
   schedule(): void;
   move(camera: Camera): void;
   stop(): void;
@@ -47,6 +54,7 @@ export function gestures(
 
   function down(e: PointerEvent) {
     if (e.button !== 0 || fingers.size >= 2) return;
+    if (!fingers.size && !e.isPrimary) return;
     if (drag) {
       e.preventDefault(); // R13 rule 2: the second finger cannot join a drag.
       return;
@@ -226,11 +234,14 @@ export function gestures(
     .getElementById("zFit")!
     .addEventListener("click", sheet.fit, options);
 
+  // R10: map arrows move 120 sheet px. Sheet arrows move 64 screen px.
+  const step = () =>
+    document.activeElement?.id === "mini" ? 120 * sheet.camera.z : 64;
   const keys: Record<string, () => void> = {
-    ArrowLeft: () => pan(64, 0),
-    ArrowRight: () => pan(-64, 0),
-    ArrowUp: () => pan(0, 64),
-    ArrowDown: () => pan(0, -64),
+    ArrowLeft: () => pan(step(), 0),
+    ArrowRight: () => pan(-step(), 0),
+    ArrowUp: () => pan(0, step()),
+    ArrowDown: () => pan(0, -step()),
     PageUp: () => pan(0, sheet.view.h),
     PageDown: () => pan(0, -sheet.view.h),
     "+": () => zoom(1.25),
@@ -252,4 +263,5 @@ export function gestures(
     },
     options,
   );
+  return clear;
 }

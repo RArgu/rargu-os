@@ -9,19 +9,27 @@ import {
 } from "./camera";
 import { initMail } from "./email";
 import { gestures, type Sheet } from "./gestures";
+import { minimap } from "./minimap";
+import { panel } from "./panel";
 import { windowBoxes, windows } from "./windows";
 
 const vp = document.getElementById("vp")!;
 const world = document.getElementById("world")!;
 const card = document.getElementById("card")!;
+const mini = document.getElementById("mini")!;
 const percent = document.querySelector<HTMLOutputElement>("#zPct")!;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 const boxes = windowBoxes(world);
 
 function measure() {
-  const w = window.visualViewport?.width ?? innerWidth;
-  const h = window.visualViewport?.height ?? innerHeight;
+  const visible = window.visualViewport;
+  const w = visible?.width ?? innerWidth;
+  const h = visible?.height ?? innerHeight;
+  // R10: browser bars can change the visible edges without a layout resize.
+  const style = document.documentElement.style;
+  style.setProperty("--view-right", `${w + (visible?.offsetLeft ?? 0)}px`);
+  style.setProperty("--view-bottom", `${h + (visible?.offsetTop ?? 0)}px`);
   const phone = matchMedia("(max-width: 760px)").matches;
   const x = phone ? 0 : card.getBoundingClientRect().right + 24;
   let y = 24;
@@ -39,7 +47,15 @@ function measure() {
   const touchSize = phone ? Math.max(44, Math.ceil(24 / start.z)) : 44;
   world.style.setProperty("--bar-zoom", String(touchSize / 44));
   const barHeight = matchMedia("(pointer: coarse)").matches ? touchSize : 33;
-  return { w, h, free, start, barHeight };
+  return {
+    w,
+    h,
+    free,
+    start,
+    barHeight,
+    mini: mini.getBoundingClientRect(),
+    mapbox: mini.parentElement!.getBoundingClientRect(),
+  };
 }
 
 function start(signal: AbortSignal) {
@@ -53,9 +69,15 @@ function start(signal: AbortSignal) {
   let release = 0;
   let frame = 0;
   let painted: Camera | undefined;
+  let refreshMap = false;
 
   function schedule() {
     frame ||= requestAnimationFrame(render);
+  }
+
+  function refresh() {
+    refreshMap = true;
+    schedule();
   }
 
   function render(now: number) {
@@ -66,15 +88,15 @@ function start(signal: AbortSignal) {
       camera = motion.at(time);
       if (time >= motion.duration) motion = undefined;
     }
-    wins.render(now);
+    const moved = wins.render(now);
     const { x, y, z } = camera;
-    if (
-      painted &&
-      painted.x === x &&
-      painted.y === y &&
-      painted.z === z &&
-      !motion
-    ) {
+    const changed = painted?.x !== x || painted.y !== y || painted.z !== z;
+    if (changed || moved || refreshMap) {
+      map.draw();
+      mark();
+      refreshMap = false;
+    }
+    if (!changed && !motion) {
       world.style.willChange = "";
       return;
     }
@@ -107,17 +129,24 @@ function start(signal: AbortSignal) {
   }
 
   function resize() {
+    const previous = view;
     view = measure();
-    if (atStart) {
-      camera = view.start;
-      schedule();
-    }
+    if (atStart) camera = view.start;
+    if (
+      view.w !== previous.w ||
+      view.h !== previous.h ||
+      view.mini.width !== previous.mini.width ||
+      view.mini.height !== previous.mini.height
+    )
+      refresh();
+    else if (atStart) schedule();
   }
 
   const observer = new ResizeObserver(resize);
   signal.addEventListener("abort", () => observer.disconnect());
   observer.observe(vp);
   observer.observe(card);
+  observer.observe(mini);
   window.visualViewport?.addEventListener("resize", resize, { signal });
   const sheet: Sheet = {
     schedule,
@@ -142,7 +171,24 @@ function start(signal: AbortSignal) {
     },
   };
   const wins = windows(boxes, sheet, signal);
-  gestures(vp, sheet, wins, signal);
+  const cancel = gestures(vp, sheet, wins, signal);
+  const map = minimap(mini, boxes, sheet, refresh, signal);
+  const mark = panel(
+    card,
+    boxes,
+    sheet,
+    (win) => {
+      cancel();
+      map.release();
+      if (win) wins.go(win);
+      else {
+        wins.reset();
+        move(view.start);
+        atStart = true;
+      }
+    },
+    signal,
+  );
   render(performance.now());
 }
 

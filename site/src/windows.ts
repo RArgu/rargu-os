@@ -6,11 +6,20 @@ export function windowBoxes(world: HTMLElement) {
   return [...world.querySelectorAll<HTMLElement>("[data-win]")].map((el) => {
     const px = (name: string) => parseFloat(el.style.getPropertyValue(name));
     const home = { x: px("--x"), y: px("--y"), w: px("--w"), h: px("--h") };
-    return { el, home, ...home };
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-go="${el.dataset.win}"]`,
+    )!;
+    return {
+      el,
+      button,
+      tool: button.classList.contains("app"),
+      home,
+      ...home,
+    };
   });
 }
 
-type Win = ReturnType<typeof windowBoxes>[number];
+export type Win = ReturnType<typeof windowBoxes>[number];
 
 const steps: Record<string, [number, number]> = {
   ArrowLeft: [-24, 0],
@@ -32,6 +41,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     { win: Win; grab: Point; pointer: Point; last?: number } | undefined;
 
   function place(win: Win, x: number, y: number) {
+    if (win.x === x && win.y === y) return;
     win.x = x;
     win.y = y;
     dirty.add(win);
@@ -43,22 +53,34 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
   }
 
   // R17: showing the whole region also reveals its controls without measuring them.
-  function reveal(win: Win) {
+  function reveal(win: Win, navigate = false) {
     sheet.stop();
-    const { free } = sheet.view;
+    const { free, mapbox } = sheet.view;
     const { z } = sheet.camera;
     const p = toScreen(sheet.camera, win);
     const x = free.x + 6,
       y = free.y + 6;
     const w = free.w - 12,
       h = free.h - 12;
+    const covered = (x: number, y: number, z: number) =>
+      x + win.w * z > mapbox.left && y + win.h * z > mapbox.top;
     if (
+      navigate ||
       p.x < x ||
       p.y < y ||
       p.x + win.w * z > x + w ||
-      p.y + win.h * z > y + h
-    )
-      sheet.move(fit(win, { x, y, w, h }, z));
+      p.y + win.h * z > y + h ||
+      covered(p.x, p.y, z)
+    ) {
+      const max = navigate ? 1 : z;
+      const next = fit(win, { x, y, w, h }, max);
+      const start = toScreen(next, win);
+      sheet.move(
+        covered(start.x, start.y, next.z)
+          ? fit(win, { x, y, w, h: mapbox.top - y - 6 }, max)
+          : next,
+      );
+    }
   }
 
   for (const win of boxes) {
@@ -100,9 +122,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     if (!held) return;
     const { win, pointer, grab } = held;
     const p = toSheet(sheet.camera, pointer);
-    win.x = p.x - grab.x;
-    win.y = p.y - grab.y;
-    dirty.add(win);
+    place(win, p.x - grab.x, p.y - grab.y);
   }
 
   function render(now: number) {
@@ -118,12 +138,22 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       } else held.last = undefined;
       follow();
     }
+    if (!dirty.size) return false;
     for (const { el, x, y } of dirty) el.style.translate = `${x}px ${y}px`;
     dirty.clear();
+    return true;
   }
 
   return {
     render,
+    go(win: Win) {
+      reveal(win, true);
+      if (document.activeElement === win.el) front(win);
+      else win.el.focus({ preventScroll: true });
+    },
+    reset() {
+      for (const win of boxes) place(win, win.home.x, win.home.y);
+    },
     press(target: Element) {
       const el = target.closest("[data-win]");
       const win = boxes.find((w) => w.el === el);

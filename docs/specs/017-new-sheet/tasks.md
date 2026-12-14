@@ -42,7 +42,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run site:e2e` (`windows.spec.ts`, `keyboard.spec.ts`)
   - Files: `site/src/windows.ts`, `site/src/gestures.ts`, `site/src/site.css`, `tests/site-e2e/windows.spec.ts`,
     `tests/site-e2e/keyboard.spec.ts`
-- [ ] **T6** Minimap and panel (R10, R11)
+- [x] **T6** Minimap and panel (R10, R11)
   - Acceptance: R10.a to R10.d, R11.a to R11.d
   - Verify: `npm run site:e2e` (`minimap.spec.ts`, `panel.spec.ts`)
   - Files: `site/src/minimap.ts`, `site/src/panel.ts`, `site/src/main.ts`, `tests/site-e2e/minimap.spec.ts`,

@@ -502,6 +502,13 @@ html.sheet,
   margin-inline: -4px;
   font-size: 10px;
 }
+.sheet .rail button {
+  cursor: pointer;
+}
+.index button[aria-current] {
+  background: var(--chip);
+  text-decoration: underline;
+}
 .index em {
   font-style: normal;
   font-family: var(--font-display);
@@ -535,19 +542,57 @@ html.sheet,
 .mapbox {
   display: none;
 }
-.sheet .mapbox {
-  display: block;
+.sheet .mapbox,
+.measuring ~ .mapbox {
+  display: grid;
+  grid-template-rows: auto 1fr;
   position: fixed;
   z-index: 5000;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  right: calc(
+    100% - var(--view-right) + max(16px, env(safe-area-inset-right, 0px))
+  );
+  bottom: calc(
+    100% - var(--view-bottom) + 16px + env(safe-area-inset-bottom, 0px)
+  );
   width: 200px;
+  height: 140px;
   border: 2px solid var(--outline);
   box-shadow: 4px 4px 0 var(--shadow);
   background: var(--paper);
 }
+#mini {
+  position: relative;
+  overflow: clip;
+  cursor: pointer;
+  touch-action: none;
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+#mini:focus-visible {
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px var(--paper);
+}
+/* R7: resizing marks by transform keeps the map out of layout during a move. */
+#mini span {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  transform-origin: 0 0;
+  background: var(--accent-2);
+  pointer-events: none;
+}
+#mini [data-mark] {
+  background: var(--accent);
+}
+#mini .tool {
+  background: var(--ink-dim);
+}
 .zoom {
   display: flex;
+  border-bottom: 2px solid var(--outline);
   font-family: var(--font-display);
   font-size: 15px;
 }
@@ -582,8 +627,13 @@ html.sheet,
 }
 
 @media (max-width: 760px) {
-  .sheet .mapbox {
+  :root {
+    --map-height: 107px;
+  }
+  .sheet .mapbox,
+  .measuring ~ .mapbox {
     width: 140px;
+    height: var(--map-height);
   }
   .rail {
     width: auto;
@@ -594,6 +644,19 @@ html.sheet,
   .sheet .rail,
   .rail.measuring {
     right: max(16px, env(safe-area-inset-right, 0px));
+    max-height: calc(
+      var(--view-bottom) - var(--map-height) - 48px -
+        env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .sheet .rail.open .more {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    margin: -6px;
   }
   .rail::before {
     display: none;
