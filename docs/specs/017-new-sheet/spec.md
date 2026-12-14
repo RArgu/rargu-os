@@ -263,7 +263,9 @@ code.
 4. **Camera:** a pure module for the math (screen to sheet, zoom at a point, fit, glide), unit-tested. One frame
    loop writes the world `transform`, the grid's `background-position` and `background-size`, and the moved
    windows' `translate`. The viewport has `overflow: clip` and `touch-action: none`. `html` and `body` have
-   `overscroll-behavior: none`. `will-change: transform` only while the camera moves (research Q2).
+   `overscroll-behavior: none`. The world keeps `will-change: transform` (one layer, built once). When a zoom
+   settles with no finger down and no glide, the layer is rebuilt once so text is sharp at the new zoom (research
+   Q2; owner decision 2026-12-14, Go/no-go 1).
 5. **Gestures:** Pointer Events with `setPointerCapture`, by the touch rules. The tap rule is a pure function.
 6. **Expand:** `popover="manual"` and `showPopover()` in `document.startViewTransition()`. Desktop: one name
    (`win`), with the shadow and the background on `::view-transition-group(win)`. Phone: two names (`win-small`,
@@ -382,3 +384,8 @@ shows on the S22+.
 
 2026-12-14 (T11, B4): the owner: "Fix the live code now". The CastleSiege open path in `src/` may change (Boundaries,
 R19.a), with no limit loosened.
+
+2026-12-14 (T11, Go/no-go 1): Sol's diagnosis (`docs/review/spec-017-gonogo1-sol.md`) and the phone variants
+(`build-T11-measure.md`): building the layer at the press dropped frames. The owner: "I want a simple solution …
+I'm open to caching if it won't get out of hand", then "Yes, do it" to a permanent world layer, verified on desktop
+until the phone is available again (Approach 4).
