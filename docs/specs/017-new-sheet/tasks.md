@@ -20,7 +20,7 @@ and asks the owner (spec Boundaries).
     npm run site:build` with a planted leak (fails) and without it (passes)
   - Files: `site/vite.config.ts`, `site/page.html` (slots only), `site/build-page.ts`, `site/checks.ts`; the `site:*`
     lines in `package.json`, `.gitignore`, `tsconfig.json`, `.eslintrc.cjs` and the format globs
-- [ ] **T2** Still pictures (R16)
+- [x] **T2** Still pictures (R16)
   - Acceptance: one JPEG of at most 60 KB for each of the nine windows, of today's demo area at its home size; alt
     texts listed in the report
   - Verify: `npm run build && npm run preview`, then `node scripts/capture-stills.ts`; file sizes in the report;
