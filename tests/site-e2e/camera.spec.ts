@@ -617,7 +617,22 @@ async function flick(page: Page) {
   await page.mouse.up();
 }
 
-test("Go/no-go 1 keeps will-change from paper press through a pause and glide", async ({
+function watchHint(page: Page) {
+  return page.evaluateHandle(() => {
+    const world = document.getElementById("world")!;
+    const hints: string[] = [];
+    function sample() {
+      const hint = getComputedStyle(world).willChange;
+      // Keep every frame without the hint so a two-frame rebuild fails.
+      if (hint !== "transform" || hints.at(-1) !== hint) hints.push(hint);
+      requestAnimationFrame(sample);
+    }
+    sample();
+    return hints;
+  });
+}
+
+test("Go/no-go 1 keeps will-change at rest and through a press, pan and glide", async ({
   page,
   isMobile,
 }) => {
@@ -627,15 +642,13 @@ test("Go/no-go 1 keeps will-change from paper press through a pause and glide", 
   );
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openSheet(page);
-  const world = page.locator("#world");
+  const hints = await watchHint(page);
   const start = await camera(page);
-  await expect(world).toHaveCSS("will-change", "auto");
   const touch = isMobile ? await touchAt(page, 8) : undefined;
   if (!touch) await page.mouse.move(210, 8);
   await fixFlickTimes(page);
   if (touch) await touch("touchStart", 210);
   else await page.mouse.down();
-  await expect(world).toHaveCSS("will-change", "transform");
   expect(await camera(page)).toEqual(start);
 
   if (touch) await touch("touchMove", 330);
@@ -644,15 +657,75 @@ test("Go/no-go 1 keeps will-change from paper press through a pause and glide", 
   near((await camera(page)).x, release);
   await frame(page);
   await frame(page);
-  await expect(world).toHaveCSS("will-change", "transform");
 
   if (touch) await touch("touchEnd");
   else await page.mouse.up();
   await frame(page);
   expect((await camera(page)).x).toBeGreaterThan(release);
-  await expect(world).toHaveCSS("will-change", "transform");
-  await expect(world).toHaveCSS("will-change", "auto");
-  near((await camera(page)).x, release + (3000 - 20) * 0.18);
+  const end = release + (3000 - 20) * 0.18;
+  await expect.poll(async () => (await camera(page)).x).toBeCloseTo(end, 2);
+  await frame(page);
+  await frame(page);
+  expect(await hints.jsonValue()).toEqual(["transform"]);
+});
+
+test("Go/no-go 1 waits for a pinch or minimap release before rebuilding once", async ({
+  page,
+  isMobile,
+}) => {
+  await openSheet(page);
+  const start = await camera(page);
+  const hints = await watchHint(page);
+  const touch = isMobile ? await touchAt(page, 270) : undefined;
+  if (touch) {
+    await touch("touchStart", 100);
+    await touch("touchStart", 100, 200);
+    await touch("touchMove", 100, 250);
+  } else {
+    const box = (await page.locator("#mini").boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await wheel(page, { ctrlKey: true, deltaY: -20 });
+  }
+  expect((await camera(page)).z).toBeGreaterThan(start.z);
+  await frame(page);
+  await frame(page);
+  expect(await hints.jsonValue()).toEqual(["transform"]);
+
+  if (touch) await touch("touchEnd");
+  else await page.mouse.up();
+  // A minimap release can pan once before the idle frame. The sampler runs before render.
+  for (let i = 0; i < 4; i++) await frame(page);
+  expect(await hints.jsonValue()).toEqual(["transform", "auto", "transform"]);
+});
+
+test("Go/no-go 1 drops will-change for one frame after wheel movement stops", async ({
+  page,
+}) => {
+  await openSheet(page);
+  const hints = await page.evaluate(async () => {
+    const vp = document.getElementById("vp")!;
+    const world = document.getElementById("world")!;
+    const zoom = { ctrlKey: true, deltaY: 10 };
+    const pan = { deltaX: 20 };
+    const samples: string[] = [];
+    for (const input of [zoom, zoom, pan, null, null, pan, null, null]) {
+      if (input) vp.dispatchEvent(new WheelEvent("wheel", input));
+      await new Promise(requestAnimationFrame);
+      samples.push(getComputedStyle(world).willChange);
+    }
+    return samples;
+  });
+  expect(hints).toEqual([
+    "transform",
+    "transform",
+    "transform",
+    "auto",
+    "transform",
+    "transform",
+    "transform",
+    "transform",
+  ]);
 });
 
 test("R15.a reduced motion stops at release and Fit finishes in one frame", async ({
@@ -680,11 +753,12 @@ test("R15.a reduced motion stops at release and Fit finishes in one frame", asyn
   expect(await camera(page)).toEqual(fit);
 });
 
-test("R15.b enabling reduced motion lands an active glide and drops will-change", async ({
+test("R15.b enabling reduced motion finishes a glide in one frame and keeps will-change", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await openSheet(page);
+  const hints = await watchHint(page);
   const start = await camera(page);
   await flick(page);
   const release = start.x + 120;
@@ -696,5 +770,5 @@ test("R15.b enabling reduced motion lands an active glide and drops will-change"
   await page.emulateMedia({ reducedMotion: "reduce" });
   near((await camera(page)).x, end);
   await frame(page);
-  await expect(page.locator("#world")).toHaveCSS("will-change", "auto");
+  expect(await hints.jsonValue()).toEqual(["transform"]);
 });

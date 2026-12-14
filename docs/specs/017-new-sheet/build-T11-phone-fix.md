@@ -219,3 +219,94 @@ Other per-frame writes are skipped when unchanged.
 | Build and size | fixture `site:build` | Pass, 11,642 bytes gzip |
 | Site e2e | `npm run site:e2e` | 241 passed, 0 failed |
 | Phone (S22+, portrait, 60 Hz) | `node scripts/measure-phone.ts` | 15/21. Drags 6/6, pinch 2/3, paper pan 1/3, still pan 1/3, Expand 2/3 (run 1: 3 missed, 1 after 100 ms), Restore 3/3. Every pan and pinch miss is 1, within 100 ms |
+
+## Round 8
+
+| Provenance | Value |
+| --- | --- |
+| Agent | Codex |
+| Model | gpt-6.3-astra |
+| Date | 2026-12-14 |
+| Base commit | `89c392a` |
+
+**Observed** with `Get-Content` in `docs/specs/017-new-sheet/build-T11-measure.md:126-135`.
+The prepared layer passed 13/21 phone runs. The press-time hint passed 5/21.
+The owner approved the permanent hint and a rebuild after zoom in `docs/specs/017-new-sheet/spec.md:263-268,388-391`.
+
+### Changes
+
+**Observed** with `git diff` and `Get-Content` against `89c392a`.
+
+- `site/src/main.ts:68-72,247-248` records the start zoom and sets `will-change: transform` after the first render.
+  The inline property lets the existing phone probes override the hint (`scripts/measure-phone.ts:52-71`).
+- `site/src/main.ts:98-126` waits for a changed zoom, no press, no glide and a frame without camera or window movement.
+  It records the new zoom, clears the hint and restores it on the next animation frame.
+  A pan alone leaves the hint in place. The change adds no layout read and keeps the write checks at lines 126-146.
+- `site/src/main.ts:202-211` removes the press-time hint. A press still stops a glide.
+  Release requests a frame only for a pending zoom. The viewport and minimap keep separate entries.
+  Both pinch contacts share the viewport entry (`site/src/gestures.ts:99-107,143-155,225-258`, `site/src/minimap.ts:115-121,147-155`).
+
+### Tests
+
+**Observed** with `git diff` in `tests/site-e2e/camera.spec.ts`. Execution remains **Unverified**.
+
+- Lines 620-670 sample the computed hint each frame from rest through a press, pan, pause, glide and final stop.
+  The sampler keeps every frame without the hint. Two consecutive `auto` frames fail the check.
+- Lines 672-700 hold a pinch on phones or a minimap press during wheel zoom on desktop.
+  They require `transform` throughout the hold and exactly one frame of `auto` after release.
+- Lines 702-729 send two wheel zooms and a pan on consecutive frames. Only the first idle frame may show `auto`.
+  A second pan at the new zoom must keep `transform`.
+- Lines 756-774 check that reduced motion finishes a glide in one frame and keeps the hint (R15.b).
+
+### Commands and results
+
+**Observed** in PowerShell at the repository root. I used the fixture and offline npm settings for lint and TypeScript.
+
+```powershell
+$env:DPOS_EMAIL='tests/fixtures/sheet-content/email.json'
+$env:npm_config_offline='true'
+```
+
+| Command | Result |
+| --- | --- |
+| `git rev-parse --short HEAD`, `git branch --show-current`, `git status --short --branch -- site/src tests/site-e2e docs/specs/017-new-sheet/build-T11-phone-fix.md` | Exit 0. Branch `spec-017-sheet` at `89c392a`. No initial changes in scope. Git warned about access to the global ignore file. |
+| `Get-Content`, `git grep -n`, `git ls-files --eol`, `Get-Command`, `node --version` | Exit 0. Inspected the instructions, source, callers, tests and settings. The changed files use LF. Node reported `v24.15.0`. |
+| `npm run lint` | Exit 1. PowerShell blocked unsigned `C:\Program Files\nodejs\npm.ps1` with `PSSecurityException` and `UnauthorizedAccess`. |
+| `npm.cmd run lint` | Exit 0. ESLint passed. Prettier reported `All matched files use Prettier code style!` |
+| `node node_modules/typescript/bin/tsc --noEmit` | Exit 0 twice. No diagnostics. |
+| `git diff`, `git diff --stat`, `git diff --check` | Exit 0. Before this report, two files changed with 98 insertions and 23 deletions. No whitespace errors. |
+
+| Item | Note |
+| --- | --- |
+| Deviations: | None. |
+| Worked around: | None. The Windows npm launcher ran in the same sandbox. |
+| Hindsight: | A minimap release can move the camera once more (`site/src/minimap.ts:139-154`). The test allows that move before the idle frame. |
+
+### Handoff
+
+- **Branch and head** — `spec-017-sheet` at `89c392a`. No commit, push or deploy.
+- **Files changed** — `site/src/main.ts`, `tests/site-e2e/camera.spec.ts` and `docs/specs/017-new-sheet/build-T11-phone-fix.md`.
+- **Observed** — Lint, formatting, TypeScript and whitespace checks passed with the commands above.
+- **Unverified** — I left Vitest, Vite and Playwright to Claude because the builder sandbox blocks esbuild.
+  Actual text sharpness, compositor behavior and Go/no-go 1 on the S22+ remain unverified.
+- **Next step** — Claude reviews the diff and runs `npm test`, `npm run site:e2e` and `npm run e2e` with the fixture.
+  Check text after zoom on desktop. Repeat `node scripts/measure-phone.ts` when the S22+ is available at 60 Hz.
+
+### Lead verification, round 8 (Claude, 2026-12-14)
+
+**observed**, base `89c392a`. `site/src/main.ts`: the world gets `will-change: transform` after start and keeps it;
+when `z` differs from the built zoom with no press, glide or move, the hint drops for one frame and returns. The
+press-time hint code is gone; `sheet.press` still stops a glide.
+
+| Check | Command | Result |
+|---|---|---|
+| Lint | `npm run lint` | Pass |
+| Unit (site) | `npx vitest run tests/unit/site` | 41 passed |
+| Build and size | fixture `site:build` | 11,649 bytes gzip |
+| Site e2e | `npm run site:e2e` | 249 passed, 0 failed |
+| Desktop frame score, 4× CPU throttle (headless Chromium, temporary copy of `measure-phone.ts --dry`) | `--hint=site` vs `--hint=none` | 4/21 vs 5/21. Software raster in headless Chromium; noisy, no clear difference. Not evidence for the phone |
+| Text after a zoom to 1.6 (1440×900, Ctrl+wheel, 1 s settle), pixels >8 levels off vs. no layer | scratch Playwright script | With rebuild: 1,758 px; layer kept without rebuild: 6,839 px; max 25 of 255 in both. All three look sharp to the eye |
+
+**Unverified:** Go/no-go 1 on the S22+ with this code (the phone is not available). The `prepared` variant in
+`build-T11-measure.md` is the closest phone evidence: pans and pinch 0 dropped in 8 of 9 runs. Expand, Restore and
+window drag still drop frames there.

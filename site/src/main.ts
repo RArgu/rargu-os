@@ -69,6 +69,7 @@ function start(signal: AbortSignal) {
   let atStart = true;
   let motion: ReturnType<typeof glide>;
   const pressed = new Set<HTMLElement>();
+  let builtZ = camera.z;
   let release = 0;
   let frame = 0;
   let painted: Camera | undefined;
@@ -84,10 +85,6 @@ function start(signal: AbortSignal) {
       el.style.setProperty("--ring", ring);
   }
   world.addEventListener("focusin", updateRing, { signal });
-
-  function hint(value: string) {
-    if (world.style.willChange !== value) world.style.willChange = value;
-  }
 
   function schedule() {
     frame ||= requestAnimationFrame(render);
@@ -114,12 +111,17 @@ function start(signal: AbortSignal) {
       mark();
       refreshMap = false;
     }
-    if (motion || (painted && changed && !pressed.size)) {
-      hint("transform");
-      schedule();
-    } else if (!pressed.size) {
-      // Approach 4: an idle layer can keep text blurry.
-      hint("");
+    if (motion) schedule();
+    else if (!pressed.size && z !== builtZ) {
+      if (changed || moved) schedule();
+      else {
+        // Approach 4: one frame without the hint sharpens text at the settled zoom.
+        builtZ = z;
+        world.style.willChange = "";
+        requestAnimationFrame(() => {
+          world.style.willChange = "transform";
+        });
+      }
     }
     if (!changed) return;
     world.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
@@ -198,13 +200,11 @@ function start(signal: AbortSignal) {
     },
     move,
     press(target) {
-      // Go/no-go 1: prepare the world before the first camera move.
       sheet.stop();
       pressed.add(target);
-      hint("transform");
     },
     release(target) {
-      if (pressed.delete(target)) schedule();
+      if (pressed.delete(target) && camera.z !== builtZ) schedule();
     },
     stop() {
       motion = undefined;
@@ -245,6 +245,7 @@ function start(signal: AbortSignal) {
     signal,
   );
   render(performance.now());
+  world.style.willChange = "transform";
 }
 
 // R3: failed setup must leave native scrolling and the column intact.
