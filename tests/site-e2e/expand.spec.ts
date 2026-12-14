@@ -466,6 +466,25 @@ test("R14.f Restore stays inside the visible view after rotation", async ({
   await expect(win).toHaveAttribute("role", "region");
 });
 
+test("R12, R14.e Escape after rotation restores the landscape start view", async ({
+  page,
+}) => {
+  test.skip(page.viewportSize()!.width !== 390, "390 × 844 phone");
+  const win = await openSheet(page);
+  await win.locator(".expand").tap();
+  await expect(win).toHaveAttribute("role", "dialog");
+  await expect(win).not.toHaveClass(/\bresizing\b/);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await frame(page);
+  await frame(page);
+  await page.keyboard.press("Escape");
+  await expect(win).toHaveAttribute("role", "region");
+  await expect(win).not.toHaveClass(/\bresizing\b/);
+  const rotated = await sheetState(page);
+  await openSheet(page);
+  expect(rotated.camera).toBe((await sheetState(page)).camera);
+});
+
 test("R14.g no View Transitions or CloseWatcher gives instant Expand and keyboard Restore", async ({
   page,
 }) => {

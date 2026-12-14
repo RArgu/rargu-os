@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -91,11 +91,21 @@ export function checkSize(dir: string) {
   return total;
 }
 
+export function checkBuild(root: string) {
+  const dir = resolve(root, "dist-site");
+  try {
+    checkEmail(dir);
+    checkSize(dir);
+  } catch (error) {
+    // R4: a separate preview must not serve rejected files.
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const dir = resolve(import.meta.dirname, "..", "dist-site");
-  checkEmail(dir);
-  checkSize(dir);
+  checkBuild(resolve(import.meta.dirname, ".."));
 }

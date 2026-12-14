@@ -1,16 +1,24 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { checkEmail, checkSize } from "../../../site/checks.ts";
+import { checkBuild, checkEmail, checkSize } from "../../../site/checks.ts";
 
+let root: string;
 let dir: string;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "site checks "));
-  mkdirSync(join(dir, "assets"));
+  root = mkdtempSync(join(tmpdir(), "site checks "));
+  dir = join(root, "dist-site");
+  mkdirSync(join(dir, "assets"), { recursive: true });
   vi.stubEnv(
     "DPOS_EMAIL",
     resolve(import.meta.dirname, "../../fixtures/sheet-content/email.json"),
@@ -19,7 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  rmSync(dir, { recursive: true });
+  rmSync(root, { recursive: true });
 });
 
 it.each(["@", "&#64;", "&#x40;", "%40"])(
@@ -31,6 +39,8 @@ it.each(["@", "&#64;", "&#x40;", "%40"])(
     expect(() => checkEmail(dir)).toThrow(/image\.bin/);
     expect(() => checkEmail(dir)).toThrow(/index\.html/);
     expect(() => checkEmail(dir)).not.toThrow(/test.*example\.invalid/);
+    expect(() => checkBuild(root)).toThrow(/email LEAK/);
+    expect(existsSync(dir)).toBe(false);
   },
 );
 
@@ -60,6 +70,8 @@ it("counts each initial file once, including static imports and preloads", () =>
     bytes += gzipSync(text).length;
   }
   expect(checkSize(dir)).toBe(bytes);
+  checkBuild(root);
+  expect(existsSync(join(dir, "index.html"))).toBe(true);
 });
 
 it("fails when two files together exceed 27 KiB gzip", () => {
@@ -74,4 +86,6 @@ it("fails when two files together exceed 27 KiB gzip", () => {
   );
   writeFileSync(join(dir, "dep.js"), `export default [${data}]`);
   expect(() => checkSize(dir)).toThrow(/27 KiB/);
+  expect(() => checkBuild(root)).toThrow(/27 KiB/);
+  expect(existsSync(dir)).toBe(false);
 });

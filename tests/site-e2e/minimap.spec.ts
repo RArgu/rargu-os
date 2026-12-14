@@ -118,6 +118,24 @@ async function dragFar(page: Page) {
   near((insta.x - dragged.x) / dragged.z, 7400);
 }
 
+test("R9.e, R17 Home keeps the focused control in view after a 5,000 px drag", async ({
+  page,
+}) => {
+  await dragFar(page);
+  const win = page.locator('[data-win="instacad"]');
+  const home = win.locator(".home");
+  await home.focus();
+  await frame(page);
+  // The camera fit can leave a window edge a fraction of a pixel past the view.
+  await expect(home).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Home");
+  await frame(page);
+  await expect(home).toBeFocused();
+  await expect(home).toBeInViewport({ ratio: 0.99 });
+  await expect(win).toBeInViewport({ ratio: 0.99 });
+  await expect(win).toHaveCSS("translate", "2400px 80px");
+});
+
 async function readMap(page: Page) {
   await frame(page);
   return page.locator("#mini").evaluate((mini) => {

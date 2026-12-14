@@ -1,5 +1,5 @@
 import { fit, toScreen, toSheet, type Point } from "./camera.ts";
-import type { Sheet } from "./gestures.ts";
+import { tapLimit, type Sheet } from "./gestures.ts";
 import { inApp } from "./live.ts";
 
 // R7: read the generated home data once. Fit and drag share the current boxes.
@@ -39,7 +39,15 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
   const dirty = new Set<Win>();
   let top = 0;
   let held:
-    { win: Win; grab: Point; pointer: Point; last?: number } | undefined;
+    | {
+        win: Win;
+        grab: Point;
+        start: Point;
+        pointer: Point;
+        moved?: boolean;
+        last?: number;
+      }
+    | undefined;
 
   function place(win: Win, x: number, y: number) {
     if (win.x === x && win.y === y) return;
@@ -54,31 +62,35 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
   }
 
   // R17: showing the whole region also reveals its controls without measuring them.
-  function reveal(win: Win, navigate = false) {
+  function reveal(win: Win, reason: "focus" | "move" | "navigate") {
     sheet.stop();
     const { free, mapbox } = sheet.view;
     const { z } = sheet.camera;
     const p = toScreen(sheet.camera, win);
-    const x = free.x + 6,
-      y = free.y + 6;
-    const w = free.w - 12,
-      h = free.h - 12;
+    const target = {
+      x: free.x + 6,
+      y: free.y + 6,
+      w: free.w - 12,
+      h: free.h - 12,
+    };
+    // R17: a keyboard step can use the focus margin without moving the camera.
+    const { x, y, w, h } = reason === "move" ? free : target;
     const covered = (x: number, y: number, z: number) =>
       x + win.w * z > mapbox.left && y + win.h * z > mapbox.top;
     if (
-      navigate ||
+      reason === "navigate" ||
       p.x < x ||
       p.y < y ||
       p.x + win.w * z > x + w ||
       p.y + win.h * z > y + h ||
-      covered(p.x, p.y, z)
+      (reason === "focus" && covered(p.x, p.y, z))
     ) {
-      const max = navigate ? 1 : z;
-      const next = fit(win, { x, y, w, h }, max);
+      const max = reason === "navigate" ? 1 : z;
+      const next = fit(win, target, max);
       const start = toScreen(next, win);
       sheet.move(
         covered(start.x, start.y, next.z)
-          ? fit(win, { x, y, w, h: mapbox.top - y - 6 }, max)
+          ? fit(win, { ...target, h: mapbox.top - target.y - 6 }, max)
           : next,
       );
     }
@@ -93,7 +105,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
         if (sheet.expanded) return; // R14: also covers focus returning to Expand.
         front(win);
         // R17: pointer focus must not move a button out from under a press.
-        if (!el.matches(":active")) reveal(win);
+        if (!el.matches(":active")) reveal(win, "focus");
       },
       { signal },
     );
@@ -116,6 +128,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
           place(win, win.x + dx, win.y + dy);
         } else if (!e.altKey && e.key === "Home") reset();
         else return;
+        reveal(win, "move");
         e.preventDefault();
       },
       { signal },
@@ -134,7 +147,8 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       const { free } = sheet.view;
       const dx = depth(held.pointer.x, free.x, free.w);
       const dy = depth(held.pointer.y, free.y, free.h);
-      if (dx || dy) {
+      // R9, R13: a still press in the edge zone must not scroll (review finding 1).
+      if (held.moved && (dx || dy)) {
         const { x, y, z } = sheet.camera;
         const dt = Math.min(50, now - (held.last ?? now)) / 1000;
         held.last = now;
@@ -151,7 +165,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
   return {
     render,
     go(win: Win) {
-      reveal(win, true);
+      reveal(win, "navigate");
       if (document.activeElement === win.el) front(win);
       else win.el.focus({ preventScroll: true });
     },
@@ -166,12 +180,19 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     },
     hold(win: Win, pointer: Point) {
       const p = toSheet(sheet.camera, pointer);
-      held = { win, grab: { x: p.x - win.x, y: p.y - win.y }, pointer };
+      held = {
+        win,
+        grab: { x: p.x - win.x, y: p.y - win.y },
+        start: pointer,
+        pointer,
+      };
       win.el.classList.add("held");
-      sheet.schedule();
     },
     drag(pointer: Point) {
       if (!held) return;
+      held.moved ||=
+        Math.hypot(pointer.x - held.start.x, pointer.y - held.start.y) >=
+        tapLimit;
       held.pointer = pointer;
       sheet.schedule();
     },

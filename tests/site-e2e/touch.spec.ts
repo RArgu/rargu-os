@@ -144,6 +144,36 @@ test("R13.b only one window takes touches, even on a wide touch screen", async (
   expect(await camera(page)).toEqual(fitted);
 });
 
+test("R13 rule 3 a second finger on an active canvas cannot pinch a paper pan", async ({
+  page,
+}) => {
+  await page.locator(".railtoggle").tap();
+  await page.locator('[data-go="castlewars"]').tap();
+  const win = page.locator('[data-win="castlewars"]');
+  await win.locator(".cover").tap();
+  await expect(win.locator(".cover")).toBeHidden();
+  const start = await camera(page);
+  const touch = await touches(page);
+  await touch("touchStart", [100, 8]);
+  await touch("touchMove", [130, 8]);
+  const pan = await camera(page);
+  near(pan.x, start.x + 30);
+  const canvas = win.locator("canvas");
+  const [x, y] = await center(canvas);
+  const events = await canvas.evaluateHandle((el) => {
+    const seen = { down: false, move: false };
+    el.addEventListener("pointerdown", () => (seen.down = true));
+    el.addEventListener("pointermove", () => (seen.move = true));
+    return seen;
+  });
+  await touch("touchStart", [130, 8], [x, y]);
+  await touch("touchMove", [130, 8], [x, y + 30]);
+  expect((await camera(page)).z).toBe(pan.z);
+  await touch("touchEnd");
+  expect(await events.jsonValue()).toEqual({ down: true, move: true });
+  expect((await camera(page)).z).toBe(pan.z);
+});
+
 test("R13.c paper, Escape and Done each restore the cover", async ({
   page,
 }) => {

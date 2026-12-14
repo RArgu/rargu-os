@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 const root = import.meta.dirname;
 
 export default defineConfig({
+  appType: "mpa",
   root,
   publicDir: resolve(root, "public"),
   build: {

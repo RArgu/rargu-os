@@ -134,7 +134,7 @@ function start(signal: AbortSignal) {
   function resize() {
     const previous = view;
     view = measure();
-    if (atStart && !sheet.expanded) camera = view.start;
+    if (atStart) camera = view.start;
     if (
       view.w !== previous.w ||
       view.h !== previous.h ||

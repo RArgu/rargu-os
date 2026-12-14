@@ -3,6 +3,7 @@
 //      adb reverse tcp:4174 tcp:4174
 import { parseArgs } from "node:util";
 import { chromium, type CDPSession, type Page } from "@playwright/test";
+import { is60Hz, misses, transitionMode } from "./measure.ts";
 
 const { values } = parseArgs({
   options: {
@@ -45,7 +46,6 @@ async function ready(page: Page) {
 }
 
 async function refreshInterval(page: Page) {
-  // Calibrate at idle so slow actions cannot raise their own limit.
   return page.evaluate(async () => {
     const intervals = [];
     let last = await new Promise<number>(requestAnimationFrame);
@@ -69,6 +69,8 @@ function state(page: Page) {
       position: getComputedStyle(win).translate,
       open: win.matches(":popover-open"),
       resizing: win.classList.contains("resizing"),
+      reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      viewTransitions: typeof document.startViewTransition === "function",
     };
   }, castle);
 }
@@ -131,7 +133,21 @@ async function play(page: Page, session: CDPSession, path: Point[][]) {
 }
 
 async function record(page: Page, session: CDPSession, path: Point[][]) {
-  const stop = await page.evaluateHandle(async () => {
+  const stop = await page.evaluateHandle(async (tap) => {
+    const transitions = { started: 0, finished: 0 };
+    const start = document.startViewTransition;
+    if (tap && typeof start === "function") {
+      document.startViewTransition = (update) => {
+        const transition = start.call(document, update);
+        transitions.started++;
+        // R14: a skipped capture can fulfill finished but reject ready.
+        Promise.all([transition.ready, transition.finished]).then(
+          () => transitions.finished++,
+          () => {},
+        );
+        return transition;
+      };
+    }
     const frames = [await new Promise<number>(requestAnimationFrame)];
     let press = -1;
     const down = (e: PointerEvent) => {
@@ -146,34 +162,16 @@ async function record(page: Page, session: CDPSession, path: Point[][]) {
     return () => {
       window.removeEventListener("pointerdown", down, true);
       cancelAnimationFrame(frame);
-      return { press, frames };
+      if (tap && typeof start === "function")
+        document.startViewTransition = start;
+      return { press, frames, transitions };
     };
-  });
+  }, path.length === 1);
   await play(page, session, path);
   // R14: include the 240 ms slide and its final paint.
   if (path.length === 1) await page.waitForTimeout(600);
   await page.evaluate(() => new Promise(requestAnimationFrame));
   return stop.evaluate((finish) => finish());
-}
-
-function misses(frames: number[], press: number, interval: number) {
-  if (press < 0 || frames.length < 2 || frames.at(-1)! <= press)
-    throw new Error("Missing press or frame times");
-  let missed = 0,
-    late = 0;
-  for (let i = 1; i < frames.length; i++) {
-    const gap = frames[i] - frames[i - 1];
-    if (gap <= 1.5 * interval) continue;
-    // Go/no-go 1: a long gap can span both sides of the 100 ms cutoff.
-    const count = Math.round(gap / interval) - 1;
-    for (let j = 1; j <= count; j++) {
-      const at = frames[i - 1] + j * interval - press;
-      if (at < 0) continue;
-      missed++;
-      if (at > 100) late++;
-    }
-  }
-  return { missed, late };
 }
 
 type State = Awaited<ReturnType<typeof state>>;
@@ -216,13 +214,14 @@ async function measure(page: Page) {
   );
   const session = await page.context().newCDPSession(page);
   await ready(page);
-  const interval = await refreshInterval(page);
-  if (!Number.isFinite(interval) || interval <= 0)
-    throw new Error("No refresh interval");
+  const idle = await refreshInterval(page);
   console.log(
-    `${values.dry ? "Dry" : "Phone"} refresh interval: ${interval.toFixed(2)} ms`,
+    `${values.dry ? "Dry" : "Phone"} idle refresh interval: ${idle.toFixed(2)} ms`,
   );
-  let passed = 0;
+  if (!is60Hz(idle)) throw new Error("Expected 60 Hz (16.7 ms ± 10%)");
+  let passed = 0,
+    instant = 0,
+    instantPassed = 0;
   for (let run = 1; run <= 3; run++) {
     for (const action of actions) {
       const label = `${action} ${run}/3`;
@@ -236,23 +235,37 @@ async function measure(page: Page) {
         }
         const path = await pathFor(page, action);
         const before = await state(page);
-        const { press, frames } = await record(page, session, path);
+        const tap = action === "Expand" || action === "Restore";
+        if (tap)
+          console.log(
+            `${label}: reduced motion=${before.reducedMotion}, View Transitions=${before.viewTransitions}`,
+          );
+        const { press, frames, transitions } = await record(
+          page,
+          session,
+          path,
+        );
         const reason = failure(action, before, await state(page));
-        const { missed, late } = misses(frames, press, interval);
-        const limit = action === "Expand" || action === "Restore" ? 2 : 0;
+        const { missed, late } = misses(frames, press);
+        const mode = tap ? transitionMode(before, transitions) : "";
+        const limit = tap ? 2 : 0;
         const ok = !reason && missed <= limit && late === 0;
-        if (ok) passed++;
+        if (mode === "instant") {
+          instant++;
+          if (ok) instantPassed++;
+        } else if (ok) passed++;
         console.log(
-          `${ok ? "PASS" : "FAIL"} ${label}: ${frames.length} frames, ${missed} missed, ${late} after 100 ms${reason ? ", " + reason : ""}`,
+          `${ok ? "PASS" : "FAIL"} ${label}${mode ? " " + mode : ""}: ${frames.length} frames, ${missed} missed, ${late} after 100 ms${reason ? ", " + reason : ""}`,
         );
       } catch (error) {
         console.log(`FAIL ${label}: ${String(error).split("\n")[0]}`);
       }
     }
   }
-  const total = 3 * actions.length;
+  const total = 3 * actions.length - instant;
   console.log(`${passed}/${total} runs passed`);
-  if (passed !== total) process.exitCode = 1;
+  if (instant) console.log(`${instantPassed}/${instant} instant runs passed`);
+  if (passed !== total || instantPassed !== instant) process.exitCode = 1;
 }
 
 const browser = values.dry

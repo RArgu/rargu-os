@@ -11,7 +11,12 @@ async function state(page: Page) {
     const win = document.querySelector(selector)!;
     const { x, y } = win.getBoundingClientRect();
     const m = new DOMMatrix(document.getElementById("world")!.style.transform);
-    return { x, y, camera: { x: m.e, y: m.f, z: m.a } };
+    return {
+      x,
+      y,
+      position: getComputedStyle(win).translate,
+      camera: { x: m.e, y: m.f, z: m.a },
+    };
   }, castle);
 }
 
@@ -218,6 +223,46 @@ test("R9, R13 a pen drag stops on lost capture", async ({
   near(end.x, start.x + 60);
   expect(end.camera).toEqual(start.camera);
   await expect(page.locator("#vp")).not.toHaveClass(/\bpanning\b/);
+});
+
+test("R9.c, R13 a still 300 ms bar press in the edge zone moves neither the sheet nor the window", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    ![390, 1280].includes(page.viewportSize()!.width),
+    "Phone and desktop",
+  );
+  // R9.c: the phone starts in the top zone. Use the left zone on desktop.
+  const start = isMobile ? await state(page) : await position(page, 1, 190);
+  const x = Math.round(start.x + 32);
+  const y = Math.round(start.y + 13);
+  const touch = isMobile ? await touches(page) : null;
+  if (touch) await touch("touchStart", [x, y]);
+  else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+  }
+  await expect(page.locator(castle)).toHaveClass(/\bheld\b/);
+  await page.waitForTimeout(300);
+  expect(await state(page)).toEqual(start);
+  if (touch) await touch("touchEnd");
+  else await page.mouse.up();
+  expect(await state(page)).toEqual(start);
+});
+
+test("R9.a a small mouse drag keeps the grab point under the pointer", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Mouse");
+  const start = await position(page, 1);
+  await page.mouse.move(300, 196);
+  await page.mouse.down();
+  await page.mouse.move(305, 196);
+  near((await state(page)).x, start.x + 5);
+  expect((await state(page)).camera).toEqual(start.camera);
+  await page.mouse.up();
 });
 
 test("R9.c 20 px inside the right edge moves the camera 420 px in one second", async ({

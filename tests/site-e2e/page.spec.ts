@@ -31,6 +31,18 @@ test("R1.c only the page, its assets and the stills ship", () => {
   }
 });
 
+test("R11 the preview returns 404 for /resume and serves the sheet at /", async ({
+  page,
+}) => {
+  // R11: ask as a navigation does. Firefox never finishes loading the empty 404 page.
+  const resume = await page.request.get("/resume", {
+    headers: { Accept: "text/html" },
+  });
+  expect(resume.status()).toBe(404);
+  expect((await page.goto("/"))?.status()).toBe(200);
+  await expect(page.locator("html")).toHaveClass(/\bsheet\b/);
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

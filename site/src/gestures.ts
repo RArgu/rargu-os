@@ -25,7 +25,7 @@ const point = (e: Pick<MouseEvent, "clientX" | "clientY">) => ({
   y: e.clientY,
 });
 
-const tapLimit = 15;
+export const tapLimit = 15;
 
 // R13.g: both limits are exclusive.
 export function isTap(distance: number, duration: number) {
@@ -69,16 +69,16 @@ export function gestures(
   function down(e: PointerEvent) {
     if (sheet.expanded || e.button !== 0 || fingers.size >= 2) return;
     if (!fingers.size && !e.isPrimary) return;
+    const target = e.target as Element;
+    if (!fingers.size) cancelClick = false;
+    const win = !fingers.size ? wins.press(target) : undefined;
+    if (inApp(e)) return; // R13 rule 3 applies to every contact.
     if (drag) {
       e.preventDefault(); // R13 rule 2: the second finger cannot join a drag.
       return;
     }
-    const target = e.target as Element;
     let owner: Element = vp;
     if (!fingers.size) {
-      cancelClick = false;
-      const win = wins.press(target);
-      if (inApp(e)) return;
       const control = target.closest("button, a");
       const bar = target.closest(".bar");
       if (

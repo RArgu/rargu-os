@@ -134,7 +134,9 @@ test("R10.b, R11.a, R15.a a moved project updates the map and navigation target"
   const start = await camera();
   for (let i = 0; i < 32; i++) await page.keyboard.press("Alt+ArrowRight");
   await frame(page);
-  expect(await camera()).toBe(start);
+  expect(await camera()).not.toBe(start);
+  await expect(win).toBeFocused();
+  await expect(win).toBeInViewport({ ratio: 1 });
   expect(await mark.boundingBox()).not.toEqual(before);
   await away(page);
   if (isMobile) await page.locator(".railtoggle").tap();

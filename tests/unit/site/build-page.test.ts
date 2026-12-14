@@ -2,8 +2,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buildPage, loadProjects } from "../../../site/build-page.ts";
+import { initMail } from "../../../site/src/email.ts";
 
 const fixture = resolve(
   import.meta.dirname,
@@ -51,4 +53,14 @@ it("R4 keeps the two parts on a hidden link without the address", () => {
     '<a data-mail data-u="test" data-d="example.invalid" hidden>Email</a>',
   );
   expect(html).not.toContain("test@example.invalid");
+});
+
+it("R4 keeps the Email label even with the old show attribute", () => {
+  vi.stubEnv("DPOS_EMAIL", fixture);
+  const { document } = new JSDOM(buildPage()).window;
+  const link = document.querySelector<HTMLAnchorElement>("a[data-mail]")!;
+  link.dataset.mail = "show";
+  initMail(document);
+  expect(link.textContent).toBe("Email");
+  expect(link.href).toBe("mailto:test@example.invalid");
 });
