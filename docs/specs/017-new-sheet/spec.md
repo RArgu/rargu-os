@@ -241,7 +241,8 @@ The e2e tests run on a fresh `site:build`, served by `site:preview` on its own p
 - **R18.a** Given your acceptance, when R18 is done, then the screenshots, the commit and the hashes are in
   `docs/mockups/` and its README.
 - **R19.a** Given the 017 branch and `main` with the same content files, when I run `npm run build` on each, then the
-  two `dist/` folders have the same file list and the same SHA-256 for each file.
+  two `dist/` folders have the same file list and the same SHA-256 for each file, apart from the files that hold the
+  CastleSiege open fix (B4, owner 2026-12-14).
 
 ## Approach
 
@@ -308,7 +309,9 @@ is given.
   (`tests/unit/check-no-email.test.ts`, `tests/unit/demo-contrast.test.ts`,
   `tests/unit/castlesiege/ai/alphabeta.test.ts`, `tests/e2e/castlesiege-sheet-perf.spec.ts:494`,
   `tests/e2e/compact-sheet.spec.ts:572` and `:650`) and the path handling in `scripts/` that they test. `dist/`
-  stays byte-identical (R19.a); a fix that needs `src/` stops and asks.
+  stays byte-identical (R19.a); a fix that needs `src/` stops and asks. The one exception, also 2026-12-14 (owner, B4:
+  "Fix the live code now"): opening a long saved CastleSiege game in `src/apps/castlesiege/` and its unit tests, so no
+  main-thread task is over 200 ms (`tests/e2e/castlesiege-sheet-perf.spec.ts:494`).
 - **Ask first:** any new package; any change to the live site's code (R19); `git push`; using the phone (you connect
   it); a task that needs Vite 8.
 - **Never:** deploy in 017. Put the email address in a served file. Use browser storage. Import from `tools/` or
@@ -376,3 +379,6 @@ approves no gate: G-push and G-deploy stay with the owner, and 017 has no deploy
 round, the lead verifies, no third Codex round; spec text for R2-6 (R9.c) and R2-8 (Boundaries). (2) J1: "Today's
 place" (R12). (3) R19: "Fix in 017": the six old failing tests (Boundaries). (4) Open question 6: closed, the minimap
 shows on the S22+.
+
+2026-12-14 (T11, B4): the owner: "Fix the live code now". The CastleSiege open path in `src/` may change (Boundaries,
+R19.a), with no limit loosened.
