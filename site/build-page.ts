@@ -9,20 +9,17 @@ import {
   inks,
   loadColours,
 } from "../scripts/stack-colours.ts";
+import { LAYOUT } from "./src/layout.ts";
 
 const site = import.meta.dirname;
 const content = resolve(site, "..", "content");
 const projects = join(content, "projects");
 
-// R2: project file and window id, in sheet order.
-const ALLOWLIST = [
-  ["castlesiege", "castlesiege"],
-  ["castlewars", "castlewars"],
-  ["pentimento", "pentimento"],
-  ["instacad", "instacad"],
-  ["focused-web-crawler", "crawler"],
-  ["polymarket-insider-trading", "insider"],
-] as const;
+// R2: the layout is the allowlist. Two file names differ from their window IDs.
+const PROJECT_FILES: Record<string, string> = {
+  crawler: "focused-web-crawler",
+  insider: "polymarket-insider-trading",
+};
 
 const STATUS = {
   playable: ["Playable", "play"],
@@ -70,8 +67,8 @@ function isWeb(link: string) {
 }
 
 export function loadProjects(dir = projects, table = loadColours()) {
-  return ALLOWLIST.map(([name, id]) => {
-    const file = `${name}.md`;
+  return LAYOUT.filter((s) => !s.tool).map(({ id }) => {
+    const file = `${PROJECT_FILES[id] ?? id}.md`;
     const meta = frontmatter(readFileSync(join(dir, file), "utf8"));
     const fail = (field: string): never => {
       throw new Error(`${file}: bad or missing "${field}"`);
@@ -106,11 +103,105 @@ export function loadProjects(dir = projects, table = loadColours()) {
   });
 }
 
+type Project = ReturnType<typeof loadProjects>[number];
+type Tints = ReturnType<typeof chipColours>;
+const ext = 'target="_blank" rel="noopener"';
+
+function panel(
+  list: Project[],
+  links: { github: string; linkedin: string },
+  mail: string,
+) {
+  for (const key of ["github", "linkedin"] as const) {
+    if (!isWeb(links?.[key]))
+      throw new Error(`identity.json: bad or missing "links.${key}"`);
+  }
+  const go = list.map(
+    (p) =>
+      `<button type="button" data-go="${p.id}">${esc(p.short)} <em>${STATUS[p.status][1]}</em></button>`,
+  );
+  const tools = LAYOUT.filter((s) => s.tool).map(({ id, tool }) => {
+    // R1.c, R11: reuse the tiny icons without shipping the old sheet folder.
+    const icon = readFileSync(
+      join(site, "..", "public", "sheet", `${id}.png`),
+      "base64",
+    );
+    return `<button type="button" class="app" data-go="${id}"><img src="data:image/png;base64,${icon}" alt="" width="32" height="32">${esc(tool!)}</button>`;
+  });
+  return `<div class="cta">
+          <a class="primary" href="/resume" ${ext}>Resume ↗</a>
+          <a href="${esc(links.github)}" ${ext}>GitHub</a>
+          <a href="${esc(links.linkedin)}" ${ext}>LinkedIn</a>
+          ${mail}
+        </div>
+        <nav class="index" aria-label="Go to">${go.join("")}</nav>
+        <div class="index"><h2>Quick tools</h2><div class="apps">${tools.join("")}</div></div>`;
+}
+
+function linkText(url: string, links: string[]) {
+  const u = new URL(url);
+  if (u.hostname !== "github.com") return u.hostname;
+  const repos = links.filter((l) => new URL(l).hostname === "github.com");
+  return repos.length > 1 ? u.pathname.split("/").pop()! : "repo";
+}
+
+function about(p: Project, tints: Tints) {
+  const [status, tag] = STATUS[p.status];
+  const chips = p.stack.map((name) => {
+    const t = tints.get(name);
+    const style = t ? ` style="--chip-l:${t.light};--chip-d:${t.dark}"` : "";
+    return `<span class="chip"${style}>${esc(name)}</span>`;
+  });
+  const links = p.links.map(
+    (url) =>
+      `<a href="${esc(url)}" ${ext}>${esc(linkText(url, p.links))} ↗</a>`,
+  );
+  return `<div class="about">
+        <div class="phead"><h2 id="${p.id}-title">${esc(p.title)}</h2><span class="yr">${esc(p.year)}</span><span class="status ${tag}">${status}</span></div>
+        <p class="blurb">${esc(p.summary)}</p>
+        <div class="meta">${chips.join("")}${links.join("")}</div>
+      </div>`;
+}
+
+// R16: the footers match the states in the stills.
+const FOOT: Record<string, string[]> = {
+  castlewars: ["idle", "6 units · 19–21 frames each"],
+  pentimento: ["Sketch of the planned agent CLI · nothing built yet"],
+  instacad: ["rover.py · 10 parts · print checks", "chassis_length 100 → 120"],
+  crawler: [
+    "58 pages · precision shown per strategy",
+    "✓ relevant · ✗ rejected",
+  ],
+  insider: ["t = 159h of 160h", "dot size = trade size"],
+};
+
+function windows(list: Project[], tints: Tints) {
+  return LAYOUT.map(({ id, tool, x, y, w, h, bar, alt, demoH }) => {
+    const project = list.find((p) => p.id === id);
+    const name = esc(project?.title ?? tool!);
+    const title = project
+      ? `<span class="t">${esc(bar)}</span>`
+      : `<h2 class="t" id="${id}-title" aria-label="${name}">${esc(bar)}</h2>`;
+    const footer = FOOT[id]
+      ?.map((text) => `<span>${esc(text)}</span>`)
+      .join("");
+    return `<section class="sheet-win" data-win="${id}" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
+      <div class="bar"><span class="grip" aria-hidden="true">⠿</span>${title}<button type="button" class="home" aria-label="Send ${name} home">⌂</button></div>
+      ${project ? about(project, tints) : ""}
+      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture></div>
+      ${footer ? `<div class="wfoot">${footer}</div>` : ""}
+    </section>`;
+  }).join("\n");
+}
+
 export function buildPage() {
   const table = loadColours();
-  loadProjects(projects, table);
+  const list = loadProjects(projects, table);
   // R15.c: the default inks belong to the old sheet.
-  chipColours(table, inks(readFileSync(join(site, "src", "site.css"), "utf8")));
+  const tints = chipColours(
+    table,
+    inks(readFileSync(join(site, "src", "site.css"), "utf8")),
+  );
   const identity = JSON.parse(
     readFileSync(join(content, "identity.json"), "utf8"),
   );
@@ -120,8 +211,8 @@ export function buildPage() {
     ? `<a data-mail data-u="${esc(parts[0])}" data-d="${esc(parts[1])}" hidden>Email</a>`
     : "";
   return siteHead(html, identity)
-    .replace("<!-- panel -->", () => mail)
-    .replace("<!-- windows -->", "");
+    .replace("<!-- panel -->", () => panel(list, identity.links, mail))
+    .replace("<!-- windows -->", () => windows(list, tints));
 }
 
 if (

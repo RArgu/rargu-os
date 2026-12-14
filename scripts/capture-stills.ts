@@ -141,30 +141,37 @@ if (
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({
-    viewport: { width: 1440, height: 900 },
-    deviceScaleFactor: 1,
-    colorScheme: "light",
-    reducedMotion: "reduce",
-    serviceWorkers: "block",
-  });
-  await page.route(
-    (url) => url.origin !== base.origin,
-    (route) => route.abort(),
-  );
-  await page.goto(base.href);
-  await expect(page.locator("#world")).toHaveCSS(
-    "transform",
-    "matrix(1, 0, 0, 1, 0, 0)",
-  );
-
   // Leave no partial set if a demo fails to load.
   const stills = [];
-  for (const slot of windows) stills.push(await capture(page, slot));
-  for (const { id, width, height, quality, jpg } of stills) {
-    writeFileSync(join(output, `${id}.jpg`), jpg);
+  // Both themes: the page shows <id>-dark.jpg under prefers-color-scheme: dark.
+  for (const [scheme, suffix] of [
+    ["light", ""],
+    ["dark", "-dark"],
+  ] as const) {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      colorScheme: scheme,
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    });
+    await page.route(
+      (url) => url.origin !== base.origin,
+      (route) => route.abort(),
+    );
+    await page.goto(base.href);
+    await expect(page.locator("#world")).toHaveCSS(
+      "transform",
+      "matrix(1, 0, 0, 1, 0, 0)",
+    );
+    for (const slot of windows)
+      stills.push({ ...(await capture(page, slot)), suffix });
+    await page.close();
+  }
+  for (const { id, suffix, width, height, quality, jpg } of stills) {
+    writeFileSync(join(output, `${id}${suffix}.jpg`), jpg);
     console.log(
-      `${id} ${width}x${height} quality ${quality} ${jpg.length} bytes`,
+      `${id}${suffix} ${width}x${height} quality ${quality} ${jpg.length} bytes`,
     );
   }
 } finally {

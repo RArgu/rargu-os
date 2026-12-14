@@ -16,6 +16,8 @@
     "site:dev": "npm run site:page && vite -c site/vite.config.ts",
     "site:build": "npm run site:page && tsc --noEmit && vite build -c site/vite.config.ts && node site/checks.ts",
     "site:preview": "vite preview -c site/vite.config.ts --port 4174 --strictPort",
+    "site:e2e": "playwright test -c playwright.site.config.ts --project=chromium-*",
+    "site:e2e:all": "playwright test -c playwright.site.config.ts",
     "lint": "eslint . --ext .ts --max-warnings 0 && prettier --check \"src/**/*.{ts,css}\" \"site/**/*.{ts,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
     "format": "prettier --write \"src/**/*.{ts,css}\" \"site/**/*.{ts,css}\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
     "test": "npm run image && vitest run",

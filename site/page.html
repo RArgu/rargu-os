@@ -7,8 +7,31 @@
     <meta name="description" content="Rodrigo Arguello's projects on one blueprint sheet." />
   </head>
   <body>
-    <!-- panel -->
-    <!-- windows -->
+    <aside class="rail" id="card" aria-label="Side panel">
+      <div class="railtop">
+        <h1 class="logo">RArgu<span>OS</span></h1>
+        <button type="button" class="railtoggle" aria-controls="more" aria-expanded="false">
+          about ▾
+        </button>
+      </div>
+      <div class="more" id="more">
+        <!-- panel -->
+        <button type="button" id="reset">↺ Reset page</button>
+      </div>
+    </aside>
+    <main id="vp" aria-label="Sheet">
+      <div id="world">
+        <!-- windows -->
+        <div class="titleblock" aria-hidden="true">
+          <div>Drawing</div>
+          <div><b>RArgu OS</b></div>
+          <div>Sheet</div>
+          <div>1 of 1 · scale 1:1</div>
+          <div>Rev.</div>
+          <div>2026-10</div>
+        </div>
+      </div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

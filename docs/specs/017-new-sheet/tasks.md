@@ -26,7 +26,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run build && npm run preview`, then `node scripts/capture-stills.ts`; file sizes in the report;
     the lead looks at each picture
   - Files: `scripts/capture-stills.ts`, `site/public/stills/*.jpg`
-- [ ] **T3** Page and styles, HTML first (R3, R4.b, R11 markup, R16 markup, R17.b)
+- [x] **T3** Page and styles, HTML first (R3, R4.b, R11 markup, R16 markup, R17.b)
   - Acceptance: R1.c, R3.a (JavaScript off), R3.b, R4.b, R16.b, R17.b. The look matches today's site at the same size
     (paper, panel, windows, chips, title block, both themes), apart from the spec's changes.
   - Verify: `npm run site:build`; `npm run site:e2e` (`page.spec.ts`)
