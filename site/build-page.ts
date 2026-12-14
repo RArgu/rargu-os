@@ -185,7 +185,7 @@ function windows(list: Project[], tints: Tints) {
     const footer = FOOT[id]
       ?.map((text) => `<span>${esc(text)}</span>`)
       .join("");
-    return `<section class="sheet-win" data-win="${id}" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
+    return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
       <div class="bar"><span class="grip" aria-hidden="true">⠿</span>${title}<button type="button" class="home" aria-label="Send ${name} home">⌂</button></div>
       ${project ? about(project, tints) : ""}
       <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture></div>

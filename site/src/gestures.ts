@@ -1,8 +1,10 @@
-import { zoomAt, type Camera, type Point } from "./camera.ts";
+import { zoomAt, type Box, type Camera, type Point } from "./camera.ts";
+import type { windows } from "./windows.ts";
 
-interface Sheet {
+export interface Sheet {
   readonly camera: Camera;
-  readonly view: { w: number; h: number };
+  readonly view: { w: number; h: number; free: Box; barHeight: number };
+  schedule(): void;
   move(camera: Camera): void;
   stop(): void;
   fit(): void;
@@ -14,10 +16,18 @@ const point = (e: Pick<MouseEvent, "clientX" | "clientY">) => ({
   y: e.clientY,
 });
 
-export function gestures(vp: HTMLElement, sheet: Sheet, signal: AbortSignal) {
+export function gestures(
+  vp: HTMLElement,
+  sheet: Sheet,
+  wins: ReturnType<typeof windows>,
+  signal: AbortSignal,
+) {
   const options = { signal };
-  const fingers = new Map<number, Point>();
+  const fingers = new Map<number, Point & { owner: Element }>();
   const samples: PointerEvent[] = [];
+  let drag: ReturnType<typeof wins.press>;
+  let pending = false;
+  let cancelClick = false;
   type Anchor = { camera: Camera; center: Point };
   let pinch: (Anchor & { distance: number }) | undefined;
   let safari: Anchor | undefined;
@@ -37,23 +47,44 @@ export function gestures(vp: HTMLElement, sheet: Sheet, signal: AbortSignal) {
 
   function down(e: PointerEvent) {
     if (e.button !== 0 || fingers.size >= 2) return;
+    if (drag) {
+      e.preventDefault(); // R13 rule 2: the second finger cannot join a drag.
+      return;
+    }
     const target = e.target as Element;
+    let owner: Element = vp;
     if (!fingers.size) {
-      // R9: T5 takes a first press on a bar here.
-      if (target.closest(".bar, button, a")) return;
-      if (e.pointerType === "mouse" && target.closest(".sheet-win")) return;
+      cancelClick = false;
+      const win = wins.press(target);
+      const control = target.closest("button, a");
+      const bar = target.closest(".bar");
+      if (
+        bar &&
+        (e.pointerType !== "touch" ||
+          sheet.view.barHeight * sheet.camera.z >= 24)
+      )
+        drag = win;
+      if (e.pointerType === "mouse" && win && !drag && !control) return;
+      // R9, R13: preserve native clicks and bar double-clicks under capture.
+      owner = control ?? bar ?? vp;
+      pending = !!control;
     } else if (e.pointerType !== "touch" || samples[0].pointerType !== "touch")
       return;
 
-    vp.setPointerCapture(e.pointerId);
+    owner.setPointerCapture(e.pointerId);
     sheet.stop();
     safari = undefined;
-    fingers.set(e.pointerId, point(e));
+    fingers.set(e.pointerId, { ...point(e), owner });
     if (fingers.size === 2) {
+      cancelClick = true;
+      pending = false;
       pinch = { ...pair(), camera: sheet.camera };
       return;
     }
-    if (e.pointerType === "mouse") {
+    if (!pending && drag) {
+      e.preventDefault();
+      wins.hold(drag, point(e));
+    } else if (!pending && e.pointerType === "mouse") {
       e.preventDefault();
       vp.focus({ preventScroll: true });
     }
@@ -64,7 +95,15 @@ export function gestures(vp: HTMLElement, sheet: Sheet, signal: AbortSignal) {
   function move(e: PointerEvent) {
     const last = fingers.get(e.pointerId);
     if (!last) return;
-    fingers.set(e.pointerId, point(e));
+    if (pending) {
+      // R13 rule 4: include the first 15 px once a press becomes a move.
+      if (Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 15) return;
+      pending = false;
+      cancelClick = true;
+      if (drag) wins.hold(drag, last);
+    }
+    fingers.set(e.pointerId, { ...point(e), owner: last.owner });
+    if (drag) return wins.drag(point(e));
     if (pinch) {
       const { center, distance } = pair();
       const z = (pinch.camera.z * distance) / Math.max(1, pinch.distance);
@@ -78,17 +117,22 @@ export function gestures(vp: HTMLElement, sheet: Sheet, signal: AbortSignal) {
 
   // R13 rule 5: losing either contact ends the entire gesture.
   function clear() {
+    wins.release();
+    drag = undefined;
+    pending = false;
     pinch = safari = undefined;
     samples.length = 0;
     vp.classList.remove("panning");
-    for (const id of fingers.keys())
-      if (vp.hasPointerCapture(id)) vp.releasePointerCapture(id);
+    for (const [id, { owner }] of fingers)
+      if (owner.hasPointerCapture(id)) owner.releasePointerCapture(id);
     fingers.clear();
   }
 
   function end(e: PointerEvent) {
     if (!fingers.has(e.pointerId)) return;
-    if (e.type === "pointerup" && !pinch) {
+    if (e.type === "pointerup" && pending) move(e);
+    if (e.type === "pointerup" && drag) wins.drag(point(e));
+    if (e.type === "pointerup" && !pinch && !drag && !pending) {
       const first = samples.find((s) => e.timeStamp - s.timeStamp < 80);
       const last = samples.at(-1)!;
       if (first && last.timeStamp > first.timeStamp) {
@@ -107,6 +151,16 @@ export function gestures(vp: HTMLElement, sheet: Sheet, signal: AbortSignal) {
   vp.addEventListener("pointerup", end, options);
   vp.addEventListener("pointercancel", end, options);
   vp.addEventListener("lostpointercapture", end, options);
+  vp.addEventListener("dragstart", (e) => e.preventDefault(), options);
+  vp.addEventListener(
+    "click",
+    (e) => {
+      if (!e.detail || !cancelClick) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    { capture: true, signal },
+  );
   window.addEventListener("blur", clear, options);
 
   vp.addEventListener(

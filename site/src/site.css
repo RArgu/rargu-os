@@ -198,6 +198,30 @@ html.sheet,
   overflow: clip;
   cursor: auto;
 }
+/* R17: paper on both sides of the ring, even above another window. */
+.sheet-win:focus-visible,
+.sheet-win a:focus-visible,
+#card :focus-visible {
+  --line: var(--ring, 2px);
+  outline-width: var(--line);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 calc(var(--line) + 2px) var(--paper);
+}
+#card :focus-visible,
+.sheet-win a:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+.sheet .bar {
+  height: 33px;
+  cursor: grab;
+}
+.sheet .sheet-win.held {
+  box-shadow: 14px 18px 0 color-mix(in srgb, var(--shadow) 55%, transparent);
+}
+.sheet .held .bar {
+  cursor: grabbing;
+}
 .bar {
   display: flex;
   align-items: center;
@@ -219,6 +243,7 @@ html.sheet,
   letter-spacing: -2px;
 }
 .bar button {
+  cursor: pointer;
   width: 20px;
   height: 18px;
   flex: none;
@@ -231,8 +256,37 @@ html.sheet,
   color: var(--ink);
 }
 .bar button:focus-visible {
+  /* R17: ink contrasts with the button chrome in both themes and Notes. */
   outline-color: var(--ink);
-  outline-offset: -4px;
+  outline-width: min(var(--ring, 2px), 4px);
+  outline-offset: calc(-3px - min(var(--ring, 2px), 4px));
+}
+@media (pointer: coarse) {
+  /* R9: let the still give the taller bar room without clipping the footer. */
+  .sheet .sheet-win {
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet .demo-area {
+    flex: 1;
+    min-height: 0;
+  }
+  .sheet .demo-area :is(picture, img) {
+    height: 100%;
+    object-fit: contain;
+  }
+  .sheet .bar {
+    flex: none;
+    height: 44px;
+    padding-block: 0;
+    border-bottom: 0;
+    box-shadow: inset 0 -2px var(--outline);
+    zoom: var(--bar-zoom, 1);
+  }
+  .sheet .bar button {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .about {
@@ -509,7 +563,7 @@ html.sheet,
   border-left: 2px solid var(--outline);
 }
 .zoom button:focus-visible {
-  outline-offset: -2px;
+  outline-offset: -5px;
 }
 .zoom output {
   flex: 1;
@@ -518,7 +572,7 @@ html.sheet,
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
-  .cta a:hover {
+  .cta a:hover:not(:focus-visible) {
     box-shadow: 3px 3px 0 var(--shadow);
   }
   .index button:hover,

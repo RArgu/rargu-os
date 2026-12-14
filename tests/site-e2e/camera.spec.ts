@@ -295,16 +295,22 @@ test("R6.e Fit centers a distant window and its neighbors at 10%", async ({
   page,
 }) => {
   test.skip(page.viewportSize()!.width !== 360, "360 × 640 phone");
-  // R9 drag is T5. Give the page the same coordinates before startup.
-  await page.route("/", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(
-      "--x:2400px;--y:80px",
-      "--x:7400px;--y:80px",
-    );
-    await route.fulfill({ response, body });
-  });
   await openSheet(page);
+  // At 100%, move the pointer 100 px and the paper 4,900 px the other way.
+  const start = await camera(page);
+  await wheel(page, { ctrlKey: true, deltaY: 100 * Math.log(start.z) });
+  const zoom = await camera(page);
+  await wheel(page, { deltaX: zoom.x + 2360, deltaY: zoom.y - 80 });
+  await frame(page);
+  await page.mouse.move(120, 180);
+  await page.mouse.down();
+  await page.mouse.move(220, 180);
+  await wheel(page, { deltaX: 4900 });
+  const dragged = await camera(page);
+  await page.mouse.up();
+  await frame(page);
+  const insta = (await page.locator('[data-win="instacad"]').boundingBox())!;
+  near((insta.x - dragged.x) / dragged.z, 7400);
   await page.locator("#zFit").click();
   const c = await camera(page);
   const view = await freeView(page);
@@ -340,7 +346,8 @@ test("R6.f focus in a window cannot scroll the sheet or document", async ({
     return controls.length;
   });
   expect(checked).toBeGreaterThanOrEqual(9);
-  expect(await camera(page)).toEqual(before);
+  // R17: focus moves the camera while both native scroll positions stay zero.
+  expect(await camera(page)).not.toEqual(before);
 });
 
 // R7.a: count in the page. Keep Playwright locator measurements outside the interval.

@@ -8,7 +8,8 @@ import {
   type Point,
 } from "./camera";
 import { initMail } from "./email";
-import { gestures } from "./gestures";
+import { gestures, type Sheet } from "./gestures";
+import { windowBoxes, windows } from "./windows";
 
 const vp = document.getElementById("vp")!;
 const world = document.getElementById("world")!;
@@ -16,13 +17,7 @@ const card = document.getElementById("card")!;
 const percent = document.querySelector<HTMLOutputElement>("#zPct")!;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
-// R7: read the generated home data once, without shipping the layout a second time.
-const boxes = [...world.querySelectorAll<HTMLElement>("[data-win]")].map(
-  ({ style }) => {
-    const px = (name: string) => parseFloat(style.getPropertyValue(name));
-    return { x: px("--x"), y: px("--y"), w: px("--w"), h: px("--h") };
-  },
-);
+const boxes = windowBoxes(world);
 
 function measure() {
   const w = window.visualViewport?.width ?? innerWidth;
@@ -38,7 +33,13 @@ function measure() {
       parseFloat(css.paddingBottom) +
       parseFloat(css.borderBottomWidth);
   }
-  return { w, h, phone, free: { x, y, w: w - x, h: h - y } };
+  const free = { x, y, w: w - x, h: h - y };
+  const start = startView(boxes[0].home, free, phone);
+  // R9.f: 44 sheet px at the 360 px start zoom would be only 23.28 CSS px.
+  const touchSize = phone ? Math.max(44, Math.ceil(24 / start.z)) : 44;
+  world.style.setProperty("--bar-zoom", String(touchSize / 44));
+  const barHeight = matchMedia("(pointer: coarse)").matches ? touchSize : 33;
+  return { w, h, free, start, barHeight };
 }
 
 function start(signal: AbortSignal) {
@@ -46,8 +47,7 @@ function start(signal: AbortSignal) {
   card.classList.add("measuring");
   let view = measure();
   card.classList.remove("measuring");
-  const home = () => startView(boxes[0], view.free, view.phone);
-  let camera = home();
+  let camera = view.start;
   let atStart = true;
   let motion: ReturnType<typeof glide>;
   let release = 0;
@@ -66,6 +66,7 @@ function start(signal: AbortSignal) {
       camera = motion.at(time);
       if (time >= motion.duration) motion = undefined;
     }
+    wins.render(now);
     const { x, y, z } = camera;
     if (
       painted &&
@@ -86,6 +87,7 @@ function start(signal: AbortSignal) {
     const major = 120 * z;
     vp.style.backgroundPosition = `${x % major}px ${y % major}px`;
     if (painted?.z !== z) {
+      world.style.setProperty("--ring", `${Math.ceil(2 / z)}px`);
       const size = (p: number) => `${p}px ${p}px`;
       // Under 8 px apart the minor lines turn the paper into a mesh.
       const minor = 24 * z < 8 ? major : 24 * z;
@@ -107,7 +109,7 @@ function start(signal: AbortSignal) {
   function resize() {
     view = measure();
     if (atStart) {
-      camera = home();
+      camera = view.start;
       schedule();
     }
   }
@@ -117,31 +119,30 @@ function start(signal: AbortSignal) {
   observer.observe(vp);
   observer.observe(card);
   window.visualViewport?.addEventListener("resize", resize, { signal });
-  gestures(
-    vp,
-    {
-      get camera() {
-        return camera;
-      },
-      get view() {
-        return view;
-      },
-      move,
-      stop() {
-        motion = undefined;
-      },
-      fit() {
-        move(fit(bounds(boxes), view.free));
-      },
-      flick(velocity: Point) {
-        if (reduce.matches) return;
-        motion = glide(camera, velocity);
-        release = performance.now();
-        if (motion) schedule();
-      },
+  const sheet: Sheet = {
+    schedule,
+    get camera() {
+      return camera;
     },
-    signal,
-  );
+    get view() {
+      return view;
+    },
+    move,
+    stop() {
+      motion = undefined;
+    },
+    fit() {
+      move(fit(bounds(boxes), view.free));
+    },
+    flick(velocity: Point) {
+      if (reduce.matches) return;
+      motion = glide(camera, velocity);
+      release = performance.now();
+      if (motion) schedule();
+    },
+  };
+  const wins = windows(boxes, sheet, signal);
+  gestures(vp, sheet, wins, signal);
   render(performance.now());
 }
 

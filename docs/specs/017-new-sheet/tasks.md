@@ -37,7 +37,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm test` (`camera.test.ts`); `npm run site:e2e` (`camera.spec.ts`)
   - Files: `site/src/camera.ts`, `site/src/main.ts`, `site/src/gestures.ts`, `tests/unit/site/camera.test.ts`,
     `tests/site-e2e/camera.spec.ts`
-- [ ] **T5** Windows: drag, front, home, keyboard (R9, R17)
+- [x] **T5** Windows: drag, front, home, keyboard (R9, R17)
   - Acceptance: R9.a to R9.g, R17.a, R17.c
   - Verify: `npm run site:e2e` (`windows.spec.ts`, `keyboard.spec.ts`)
   - Files: `site/src/windows.ts`, `site/src/gestures.ts`, `site/src/site.css`, `tests/site-e2e/windows.spec.ts`,
