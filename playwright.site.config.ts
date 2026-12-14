@@ -4,9 +4,17 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://localhost:4174";
 const desktop = { width: 1280, height: 800 };
 const phone = { isMobile: true, hasTouch: true };
+const chromium = [
+  "chromium-1280",
+  "chromium-761",
+  "chromium-390",
+  "chromium-360",
+];
+const speed = "speed.spec.ts";
 
 export default defineConfig({
   testDir: join("tests", "site-e2e"),
+  testIgnore: speed,
   reporter: "list",
   use: { baseURL },
   webServer: {
@@ -28,6 +36,14 @@ export default defineConfig({
     {
       name: "chromium-360",
       use: { ...phone, viewport: { width: 360, height: 640 } },
+    },
+    // Go/no-go 3: time the cold load alone, after the other Chromium tests.
+    {
+      name: "chromium-speed",
+      testMatch: speed,
+      testIgnore: [],
+      dependencies: chromium,
+      use: { ...phone, viewport: { width: 390, height: 844 } },
     },
     { name: "firefox", use: { browserName: "firefox", viewport: desktop } },
     { name: "webkit", use: { browserName: "webkit", viewport: desktop } },

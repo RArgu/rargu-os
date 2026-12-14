@@ -57,7 +57,7 @@ and asks the owner (spec Boundaries).
   - Acceptance: R14.a to R14.g, R15.b
   - Verify: `npm run site:e2e` (`expand.spec.ts`); `npm run site:e2e:all` (R14.g in Firefox and WebKit)
   - Files: `site/src/expand.ts`, `site/src/site.css`, `site/src/main.ts`, `tests/site-e2e/expand.spec.ts`
-- [ ] **T9** Requests and speed (R5, Go/no-go 2 and 3, the phone script)
+- [x] **T9** Requests and speed (R5, Go/no-go 2 and 3, the phone script)
   - Acceptance: R5.a; Go/no-go 2 in the e2e list of loaded files; Go/no-go 3 headless; `scripts/measure-phone.ts`
     fails a run when an action does not happen (shown with a wrong selector) and reads no geometry while it times
   - Verify: `npm run site:e2e` (`requests.spec.ts`, `speed.spec.ts`); `node scripts/measure-phone.ts --dry` against
