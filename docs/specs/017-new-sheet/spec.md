@@ -350,7 +350,10 @@ No question blocks this spec. You can change these defaults at approval:
 1. **S22+ in Chrome, 60 Hz** (`scripts/measure-phone.ts`, phone over USB, 3 runs of each action): a window drag, an
    edge drag, a pan on paper, a pan that starts on a still, and a pinch have 0 missed refreshes. Expand and Restore
    have at most 2 missed refreshes, all within 100 ms of the press, and 0 after that. The script fails a run when an
-   action does not happen, and it reads no geometry during a timed action.
+   action does not happen, and it reads no geometry during a timed action. A missed refresh is a frame that Chrome
+   reports as dropped (`PipelineReporter`, affects smoothness), with touch moves sent at 60 Hz (owner, 2026-12-14,
+   Sol's order). **Moved (owner, 2026-12-14):** the phone was not available after round 8, so this check is a gate
+   of spec 020: it must pass on the S22+ before the switch-over. 017 closes with it Unverified.
 2. **Size:** all JavaScript and CSS that the page loads before the first input, split chunks included: at most
    27 KiB gzip (`site/checks.ts` in `site:build`, and the e2e list of loaded files).
 3. **Headless Chromium, phone profile, CPU 4× slower, Fast 4G, no cache, a fresh `site:build`:** LCP under 1.5 s,
@@ -389,3 +392,6 @@ R19.a), with no limit loosened.
 (`build-T11-measure.md`): building the layer at the press dropped frames. The owner: "I want a simple solution …
 I'm open to caching if it won't get out of hand", then "Yes, do it" to a permanent world layer, verified on desktop
 until the phone is available again (Approach 4).
+
+2026-12-14 (T11, Go/no-go 1): the owner: "Gate before 020 switch". The S22+ run of Go/no-go 1 moves to spec 020
+(before the switch-over); 017 closes without it.
