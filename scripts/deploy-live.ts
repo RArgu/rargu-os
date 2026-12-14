@@ -230,7 +230,12 @@ export async function deployLive(
 export const realRunner: Runner = (cmd, args, env) =>
   new Promise((done) => {
     console.log(`$ ${cmd} ${args.join(" ")}`);
-    const p = spawn(cmd, args, { env: { ...process.env, ...env } });
+    // Windows: npx and npm are .cmd files, which spawn finds only through the shell.
+    // Every argument here is fixed text with no spaces or shell characters.
+    const p = spawn(cmd, args, {
+      env: { ...process.env, ...env },
+      shell: process.platform === "win32",
+    });
     let stdout = "";
     let stderr = "";
     p.stdout.on("data", (d) => {
