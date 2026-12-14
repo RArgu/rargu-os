@@ -9,6 +9,7 @@ import {
 } from "./camera";
 import { initMail } from "./email";
 import { gestures, type Sheet } from "./gestures";
+import { liveAreas } from "./live";
 import { minimap } from "./minimap";
 import { panel } from "./panel";
 import { windowBoxes, windows } from "./windows";
@@ -171,7 +172,8 @@ function start(signal: AbortSignal) {
     },
   };
   const wins = windows(boxes, sheet, signal);
-  const cancel = gestures(vp, sheet, wins, signal);
+  const live = liveAreas(boxes, sheet, signal);
+  const cancel = gestures(vp, sheet, wins, live, signal);
   const map = minimap(mini, boxes, sheet, refresh, signal);
   const mark = panel(
     card,

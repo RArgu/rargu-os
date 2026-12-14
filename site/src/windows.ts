@@ -1,5 +1,6 @@
 import { fit, toScreen, toSheet, type Point } from "./camera.ts";
 import type { Sheet } from "./gestures.ts";
+import { inApp } from "./live.ts";
 
 // R7: read the generated home data once. Fit and drag share the current boxes.
 export function windowBoxes(world: HTMLElement) {
@@ -107,6 +108,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       "keydown",
       (e) => {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (inApp(e)) return;
         if (e.altKey && Object.hasOwn(steps, e.key)) {
           const [dx, dy] = steps[e.key];
           place(win, win.x + dx, win.y + dy);

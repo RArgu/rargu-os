@@ -145,6 +145,35 @@ html.sheet,
 #vp.panning iframe {
   pointer-events: none;
 }
+/* R13: the cover spans only the live area. Links and bar buttons stay usable. */
+.sheet [data-live] {
+  position: relative;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  font: 700 24px/1 var(--font-display);
+}
+.cover span {
+  padding: 6px 12px;
+  border: 2px solid var(--outline);
+  background: var(--chrome);
+  box-shadow: 3px 3px var(--shadow);
+}
+.cover:focus-visible span {
+  outline: var(--ring) solid var(--ink);
+  outline-offset: -6px;
+}
+.active .cover,
+.sheet-win:not(.active) .done {
+  display: none;
+}
 .sheet #world {
   position: relative;
   transform-origin: 0 0;
@@ -286,6 +315,14 @@ html.sheet,
   .sheet .bar button {
     width: 44px;
     height: 44px;
+  }
+  .sheet .bar .done {
+    width: auto;
+    padding-inline: 12px;
+    font-size: 20px;
+  }
+  .sheet .sheet-win:not(.active) [data-live] iframe {
+    pointer-events: none;
   }
 }
 

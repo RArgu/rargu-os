@@ -1,4 +1,5 @@
 import { zoomAt, type Box, type Camera, type Point } from "./camera.ts";
+import { inApp, type liveAreas } from "./live.ts";
 import type { windows } from "./windows.ts";
 
 export interface Sheet {
@@ -23,10 +24,22 @@ const point = (e: Pick<MouseEvent, "clientX" | "clientY">) => ({
   y: e.clientY,
 });
 
+const tapLimit = 15;
+
+// R13.g: both limits are exclusive.
+export function isTap(distance: number, duration: number) {
+  return distance < tapLimit && duration < 300;
+}
+
+function distanceFrom(start: Point, e: PointerEvent) {
+  return Math.hypot(e.clientX - start.x, e.clientY - start.y);
+}
+
 export function gestures(
   vp: HTMLElement,
   sheet: Sheet,
   wins: ReturnType<typeof windows>,
+  live: ReturnType<typeof liveAreas>,
   signal: AbortSignal,
 ) {
   const options = { signal };
@@ -64,6 +77,7 @@ export function gestures(
     if (!fingers.size) {
       cancelClick = false;
       const win = wins.press(target);
+      if (inApp(e)) return;
       const control = target.closest("button, a");
       const bar = target.closest(".bar");
       if (
@@ -75,7 +89,7 @@ export function gestures(
       if (e.pointerType === "mouse" && win && !drag && !control) return;
       // R9, R13: preserve native clicks and bar double-clicks under capture.
       owner = control ?? bar ?? vp;
-      pending = !!control;
+      pending = !!control || (!win && !!live?.active);
     } else if (e.pointerType !== "touch" || samples[0].pointerType !== "touch")
       return;
 
@@ -105,7 +119,7 @@ export function gestures(
     if (!last) return;
     if (pending) {
       // R13 rule 4: include the first 15 px once a press becomes a move.
-      if (Math.hypot(e.clientX - last.x, e.clientY - last.y) <= 15) return;
+      if (distanceFrom(last, e) < tapLimit) return;
       pending = false;
       cancelClick = true;
       if (drag) wins.hold(drag, last);
@@ -137,8 +151,19 @@ export function gestures(
   }
 
   function end(e: PointerEvent) {
-    if (!fingers.has(e.pointerId)) return;
-    if (e.type === "pointerup" && pending) move(e);
+    const start = fingers.get(e.pointerId);
+    if (!start) return;
+    if (e.type === "pointerup" && pending) {
+      // R13.c–d: the paper dismisses on release. Controls keep their native click.
+      const duration =
+        e.pointerType === "mouse" ? 0 : e.timeStamp - samples[0].timeStamp;
+      if (isTap(distanceFrom(start, e), duration)) {
+        if (start.owner === vp) live?.leave();
+      } else {
+        cancelClick = true;
+        move(e);
+      }
+    }
     if (e.type === "pointerup" && drag) wins.drag(point(e));
     if (e.type === "pointerup" && !pinch && !drag && !pending) {
       const first = samples.find((s) => e.timeStamp - s.timeStamp < 80);
@@ -159,7 +184,13 @@ export function gestures(
   vp.addEventListener("pointerup", end, options);
   vp.addEventListener("pointercancel", end, options);
   vp.addEventListener("lostpointercapture", end, options);
-  vp.addEventListener("dragstart", (e) => e.preventDefault(), options);
+  vp.addEventListener(
+    "dragstart",
+    (e) => {
+      if (!inApp(e)) e.preventDefault();
+    },
+    options,
+  );
   vp.addEventListener(
     "click",
     (e) => {
@@ -174,6 +205,7 @@ export function gestures(
   vp.addEventListener(
     "wheel",
     (e) => {
+      if (inApp(e)) return;
       e.preventDefault();
       if (safari || pinch) return;
       const unit =
@@ -191,9 +223,11 @@ export function gestures(
   vp.addEventListener(
     "gesturestart",
     (e) => {
+      if (inApp(e)) return;
       e.preventDefault();
       if (fingers.size) return;
       sheet.stop();
+      vp.classList.add("panning");
       safari = { camera: sheet.camera, center: point(e as Gesture) };
     },
     options,
@@ -201,8 +235,8 @@ export function gestures(
   vp.addEventListener(
     "gesturechange",
     (e) => {
-      e.preventDefault();
       if (!safari) return;
+      e.preventDefault();
       const g = e as Gesture;
       const { camera, center } = safari;
       sheet.move(zoomAt(camera, camera.z * g.scale, center, point(g)));
@@ -212,7 +246,9 @@ export function gestures(
   vp.addEventListener(
     "gestureend",
     (e) => {
+      if (!safari) return;
       e.preventDefault();
+      vp.classList.remove("panning");
       safari = undefined;
     },
     options,
@@ -252,6 +288,7 @@ export function gestures(
     "keydown",
     (e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (inApp(e)) return;
       if (!Object.hasOwn(keys, e.key)) return;
       if (
         e.target instanceof Element &&

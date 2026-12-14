@@ -47,7 +47,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run site:e2e` (`minimap.spec.ts`, `panel.spec.ts`)
   - Files: `site/src/minimap.ts`, `site/src/panel.ts`, `site/src/main.ts`, `tests/site-e2e/minimap.spec.ts`,
     `tests/site-e2e/panel.spec.ts`
-- [ ] **T7** Touch rules and "tap to use" (R13, R20 live area)
+- [x] **T7** Touch rules and "tap to use" (R13, R20 live area)
   - Acceptance: R13.a to R13.g; `site/README.md` describes the live area (`data-live`) for specs 018 and 019
   - Verify: `npm test` (`tap.test.ts`); `npm run site:e2e` (`touch.spec.ts`, phone profiles, an `<iframe>` live area
     added by `addInitScript`)
