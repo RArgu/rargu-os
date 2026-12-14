@@ -526,12 +526,23 @@ test(`R10 Open… of the longest game the sheet takes (${MAX_IMPORT_ACTIONS} mov
     const error = win.locator('.host-panel[role="dialog"]', {
       hasText: "could not be opened",
     });
-    if (name === "longest")
-      await expect(win.locator(".cs-moves li")).toHaveCount(actions.length, {
-        timeout: 30_000,
-      });
-    else await expect(error).toBeVisible({ timeout: 30_000 });
+    // 017 R19: wait in the page. A Playwright locator poll walks the whole page and, at ×4
+    // throttling, is itself a long task inside the window (CPU profile, build-T11-fixes2.md).
+    await page.waitForFunction(
+      ([n, longest]) => {
+        const w = document.querySelector('[data-win="castlesiege"]')!;
+        if (longest) return w.querySelectorAll(".cs-moves li").length === n;
+        return [...w.querySelectorAll('.host-panel[role="dialog"]')].some((d) =>
+          d.textContent!.includes("could not be opened"),
+        );
+      },
+      [actions.length, name === "longest"] as const,
+      { polling: "raf", timeout: 30_000 },
+    );
     await page.evaluate(() => console.timeStamp("cs-open-off"));
+    if (name === "longest")
+      await expect(win.locator(".cs-moves li")).toHaveCount(actions.length);
+    else await expect(error).toBeVisible();
     const ms = longestBetween(await stop(), "cs-open-on", "cs-open-off");
     lines.push(`${name}: longest task ${f(ms)} ms`);
     expect(ms, `${name}: longest task`).toBeLessThan(LIMIT);

@@ -223,14 +223,93 @@ Worked around: None. I used no alternative server, sandbox change or repository 
 
 Hindsight: A window can overlap the minimap long before its focused button reaches it. Test both positions.
 
+## B4 fix (round 3)
+
+**Observed** with `Get-Content` — The owner approved the CastleSiege exception on 2026-12-14 (`docs/specs/017-new-sheet/spec.md:243-245,312-314`).
+The lead measured up to 191.7 ms for a legal game and 267.9 ms for an illegal last move before this fix.
+See “Lead verification” below.
+
+**Inferred** — Both imports spent most of one task on the same 499 moves. I chose option (a) to split that work.
+The engine still copies the repetition counts for each position (`src/apps/castlesiege/engine/core.ts:631-637`).
+
+**Observed** with `git diff` and `Get-Content` (003 R10, 017 R19)
+
+- `src/apps/castlesiege/session.ts:46-65,136-162` shares the file checks and move validation with synchronous replay.
+  The strict import calls `nextTask()` after every 25 moves and checks for cancellation before it continues.
+  The existing helper uses a message channel or a timer (`src/apps/castlesiege/bot.ts:58-72`).
+- `src/apps/castlesiege/main.ts:931-964,1024,1136` uses the same import for Open and startup.
+  Only a complete, current replay replaces the game. An invalid file keeps the game or starts a new one at startup.
+  A second Open, confirmation of New Game or shutdown cancels the previous import (`src/apps/castlesiege/main.ts:904,933,1114`).
+- `src/apps/castlesiege/main.ts:733-740` trims the saved positions on Undo. This removes the other full replay after a long import.
+- `tests/unit/castlesiege/open.test.ts:14-44` checks that a task completes during import and compares all 501 positions with `replay()`.
+  Both paths must report `move 500 is not legal (NOT_YOUR_PIECE)` for the bad file.
+  Lines 46–105 interrupt startup with Open, New Game or Close. They check for partial moves, stale results and alerts.
+
+**Derived** — The legal game yields 20 times, including before the 500 rows render. The illegal game yields 19 times before the error.
+
+**Observed** in PowerShell at the repo root. Both npm launchers used `$env:npm_config_offline = 'true'`.
+
+| Command | Result |
+| --- | --- |
+| `git status --short --branch`, `git rev-parse --short HEAD` | Exit 0. Clean start on `spec-017-sheet` at `110d3f2`. Git warned that it could not read the global ignore file. |
+| `Get-Content`, `Get-ChildItem`, `Select-String`, `git grep`, `git diff`, `git ls-files --eol` | Inspected the spec, callers, fixtures, tests, local types and diff. The SDK lookup found `src/sdk/os.d.ts` after `src/sdk/os.ts` failed. |
+| `Get-ChildItem` for `node_modules/@vitest/expect/dist` and `Get-Content` for `.gitattributes` | Exit 1. Both paths were absent. The search under `node_modules/vitest` found `toHaveResolved` and its implementation, exit 0. |
+| `node node_modules/prettier/bin/prettier.cjs --write src/apps/castlesiege/main.ts src/apps/castlesiege/session.ts tests/unit/castlesiege/open.test.ts` | Exit 0 twice. All three files were unchanged on the second run. |
+| `npm run lint` | Exit 1. PowerShell rejected the unsigned `C:\Program Files\nodejs\npm.ps1` with `PSSecurityException` and `UnauthorizedAccess`. |
+| `npm.cmd run lint` | Exit 0 twice. ESLint passed. Prettier reported `All matched files use Prettier code style!` |
+| `node node_modules/typescript/bin/tsc --noEmit` | Exit 0 twice. No diagnostics. |
+| `git diff --exit-code -- src/apps/castlesiege/engine tests/e2e/castlesiege-sheet-perf.spec.ts` | Exit 0. No differences. |
+| `git diff --check` | Exit 0. No whitespace errors. |
+
+**Unverified** — The lead runs Vitest and Playwright. I did not start esbuild in this round.
+The Chromium trace at `tests/e2e/castlesiege-sheet-perf.spec.ts:494-549` still checks both files at 4× CPU slowdown.
+The limit stays at 200 ms per task. The target is under 120 ms for each file.
+
+Deviations: None. The owner approved only B4 for the live code.
+
+Worked around: None. I used the Windows npm launcher in the same sandbox.
+
+Hindsight: Undo already has every position it needs. Keeping the initial position means the history has one more entry than the move list.
+
+## Lead verification, round 3 (Claude, 2026-12-14)
+
+**observed** unless marked. Base `110d3f2`, the round 3 changes uncommitted.
+
+1. With the builder's split replay alone, `castlesiege-sheet-perf.spec.ts:494` failed 3 of 3 (legal game 95 to
+   259 ms; illegal last move 620 to 2,171 ms).
+2. A CPU profile of the illegal import (`Profiler.start` in a temporary copy of the test) showed the long tasks are
+   mostly Playwright's own injected script: `getCSSContent` 155 ms, `getComputedStyle` 98 ms,
+   `getElementComputedStyle` 64 ms, `toAriaNode` 57 ms (self time). The test polled `toBeVisible()` with `hasText`
+   inside the timing window; at ×4 CPU each poll walks the whole page. The split replay makes the wait longer, so
+   more polls fall in the window. The trace showed them as "Receive mojo message" tasks with no page function call.
+3. **Lead change** (`tests/e2e/castlesiege-sheet-perf.spec.ts`): inside the window the test waits with
+   `page.waitForFunction` (`polling: "raf"`, a `querySelectorAll` count or a text check); the same Playwright
+   assertions run after the end mark. The 200 ms limit, the 500 moves and the error text check are unchanged.
+4. With the test change and the original live code (round 3 reverted for the run): legal game 187.8 to 205.0 ms
+   (fails 1 of 5), illegal 141.1 to 144.3 ms. With the test change and round 3: legal 68.8 to 86.8 ms, illegal 45.8
+   to 52.5 ms (5 of 5). So both changes are needed (derived).
+5. Review of round 3: the replay yields every 25 moves through `nextTask` (`session.ts`); Open, New Game and Close
+   abort an earlier import (`loadCtl`, `main.ts`). Undo trims the kept positions instead of a full replay (outside
+   the brief; accepted: the positions are immutable and stay in step with the moves, `main.ts:626`, and a full replay
+   of a long game would be the same long task).
+
+| Check | Command | Result |
+|---|---|---|
+| Lint | `npm run lint` | Pass |
+| Unit, all | `npx vitest run` | 67 files, 1,020 passed, 1 skipped (with `open.test.ts`) |
+| Perf file | `npx playwright test tests/e2e/castlesiege-sheet-perf.spec.ts --workers=1 --repeat-each=3` | 24 passed, 30 skipped (other browsers). Import: legal 65.0 to 71.3 ms, illegal 45.9 to 46.7 ms |
+
+Still to run after this commit: the full `npm run e2e`, `npm run site:e2e:all`, and R19.a with the CastleSiege
+exception.
+
 ## Handoff
 
-- **Branch and head** — `spec-017-sheet` at `d92aaea`. No commit, push or deploy.
-- **Done** — A1 to A8, B1 to B3, B5 and B6 have code and tests. Lint, TypeScript, discovery and direct checks passed on the final changes.
-- **Not done** — B4, lead review, Vitest, browser runs, mock screenshots, production gzip size, R19.a hashes and phone checks.
-- **Files touched** — `scripts/check-no-email.ts`, `scripts/measure-phone.ts`, `scripts/measure.ts`, `site/build-page.ts`, `site/checks.ts`, `site/src/camera.ts`, `site/src/expand.ts`, `site/src/main.ts`, `site/src/windows.ts`, `tests/e2e/compact-sheet.spec.ts`, `tests/site-e2e/camera.spec.ts`, `tests/site-e2e/expand.spec.ts`, `tests/site-e2e/minimap.spec.ts`, `tests/unit/castlesiege/ai/alphabeta.test.ts`, `tests/unit/check-no-email.test.ts`, `tests/unit/demo-contrast.test.ts`, `tests/unit/site/build-page.test.ts`, `tests/unit/site/camera.test.ts`, `tests/unit/site/checks.test.ts`, `tests/unit/site/measure.test.ts` and `docs/specs/017-new-sheet/build-T11-fixes2.md`.
-- **Next step** — Claude reviews the diff and runs the fixture build, unit and browser suites, R19.a comparison and phone dry run. Capture the B4 task trace for the owner. Check J1 at both desktop sizes and confirm the production gzip total.
-- **Method** — agent-skills: n/a (builder)
+- **Branch and head** — Round 3 started on `spec-017-sheet` at `110d3f2`. No commit, push or deploy in this round.
+- **Observed** — B4 has code and five unit cases. Lint and TypeScript passed. The lead's results below cover round 2.
+- **Round 3 files** — `src/apps/castlesiege/main.ts`, `src/apps/castlesiege/session.ts`, `tests/unit/castlesiege/open.test.ts` and `docs/specs/017-new-sheet/build-T11-fixes2.md`.
+- **Round 2 files** — `scripts/check-no-email.ts`, `scripts/measure-phone.ts`, `scripts/measure.ts`, `site/build-page.ts`, `site/checks.ts`, `site/src/camera.ts`, `site/src/expand.ts`, `site/src/main.ts`, `site/src/windows.ts`, `tests/e2e/compact-sheet.spec.ts`, `tests/site-e2e/camera.spec.ts`, `tests/site-e2e/expand.spec.ts`, `tests/site-e2e/minimap.spec.ts`, `tests/unit/castlesiege/ai/alphabeta.test.ts`, `tests/unit/check-no-email.test.ts`, `tests/unit/demo-contrast.test.ts`, `tests/unit/site/build-page.test.ts`, `tests/unit/site/camera.test.ts`, `tests/unit/site/checks.test.ts`, `tests/unit/site/measure.test.ts` and `docs/specs/017-new-sheet/build-T11-fixes2.md`.
+- **Unverified** — Claude reviews B4 and runs Vitest. Repeat the unchanged Chromium trace three times. Record the longest task for each file in each run.
+- **Remaining checks** — Run the full `npm run e2e`, `npm run site:e2e:all` and `node scripts/measure-phone.ts --dry`. Compare the builds under R19.a with the B4 exception. Check J1 at both desktop sizes.
 
 ## Lead verification (Claude, 2026-12-14)
 

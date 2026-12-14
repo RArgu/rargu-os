@@ -11,7 +11,7 @@ import {
   type PlayerId,
   type Ruleset,
 } from "./engine/index";
-import type { LevelId, Style } from "./bot";
+import { nextTask, type LevelId, type Style } from "./bot";
 
 export type Mode = "bot" | "hotseat";
 export type Side = "white" | "black";
@@ -43,19 +43,24 @@ export function newSave(
   };
 }
 
+function replayMove(
+  states: GameState[],
+  ruleset: Ruleset,
+  action: Action,
+): void {
+  const r = applyAction(states[states.length - 1], ruleset, action);
+  if (!r.ok)
+    throw new Error(`move ${states.length} is not legal (${r.reason})`);
+  states.push(r.state);
+}
+
 /**
  * Every position of the game, from the start to the current one. Throws on an
  * illegal action. A lesson passes its own small ruleset.
  */
 export function replay(save: Save, ruleset: Ruleset = RULESET): GameState[] {
-  let state = createInitialState(ruleset);
-  const states = [state];
-  save.actions.forEach((a, i) => {
-    const r = applyAction(state, ruleset, a);
-    if (!r.ok) throw new Error(`move ${i + 1} is not legal (${r.reason})`);
-    state = r.state;
-    states.push(state);
-  });
+  const states = [createInitialState(ruleset)];
+  for (const action of save.actions) replayMove(states, ruleset, action);
   return states;
 }
 
@@ -114,12 +119,7 @@ export function serialize(save: Save): string {
 
 const isSide = (v: unknown): v is Side => v === "white" || v === "black";
 
-/**
- * 003 R10: the most moves the sheet opens. Replay work grows faster than
- * the move count (each position keeps its repetition counts); at this
- * length opening a game stays under 003 R8's 200 ms task limit at ×4 CPU
- * throttling (castlesiege-sheet-perf.spec.ts). Normal games are far shorter.
- */
+/** 003 R10: each position keeps its repetition counts, so replay cost grows faster than the move count. */
 export const MAX_IMPORT_ACTIONS = 500;
 
 /** Reads a .siege file. Throws with a readable reason when it is not one, or does not replay. */
@@ -137,6 +137,29 @@ export function readSave(
   text: string,
   strict = false,
 ): { save: Save; states: GameState[] } {
+  const save = decodeSave(text, strict);
+  return { save, states: replay(save) };
+}
+
+/** 003 R10, 017 R19: keep the replay private and give the page a turn between batches. */
+export async function readSaveAsync(
+  text: string,
+  signal: AbortSignal,
+): Promise<{ save: Save; states: GameState[] }> {
+  signal.throwIfAborted();
+  const save = decodeSave(text, true);
+  const states = [createInitialState(RULESET)];
+  for (const [i, action] of save.actions.entries()) {
+    replayMove(states, RULESET, action);
+    if ((i + 1) % 25 === 0) {
+      await nextTask();
+      signal.throwIfAborted();
+    }
+  }
+  return { save, states };
+}
+
+function decodeSave(text: string, strict: boolean): Save {
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(text) as Record<string, unknown>;
@@ -177,7 +200,7 @@ export function readSave(
         `This game is too long to open here (over ${MAX_IMPORT_ACTIONS} moves).`,
       );
   }
-  const save: Save = {
+  return {
     format: "cs-save@1",
     ruleset: RULESET.version,
     mode: raw.mode === "hotseat" ? "hotseat" : "bot",
@@ -189,5 +212,4 @@ export function readSave(
       to: { x: a.to.x, y: a.to.y },
     })),
   };
-  return { save, states: replay(save) };
 }
