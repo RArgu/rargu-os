@@ -432,6 +432,13 @@ before the owner decides.
 | R2-8 | Low | `scripts/measure.ts` is not in the spec's Boundaries file list | Spec wording | Open, owner (spec text) | — |
 | Codex 13 | Low → reopened | A missing `links` or `stack` key passes the loader as `[]`; R1.b wants a build error | Confirmed by reading (`site/build-page.ts:82-89`) | Open, owner | S |
 
+### Round 2 closure (lead, 2026-12-14)
+
+The owner chose "Fix all" (spec Approval record, 2026-12-14). Commit `4e76cd4` (Astra, report
+`docs/specs/017-new-sheet/build-T11-fixes2.md` with the lead verification) closes R2-1 to R2-5, R2-7 and Codex 13,
+each with a test. R2-6 and R2-8 are closed by the spec text in `d92aaea` (R9.c names the 15 px condition; Boundaries
+lists `scripts/measure.ts`). No round 2 finding is open.
+
 ## Codex output, round 2 (verbatim)
 
 # Spec 017 implementation review — round 2
