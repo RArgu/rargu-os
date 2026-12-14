@@ -1,0 +1,118 @@
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
+import { JSDOM } from "jsdom";
+import ts from "typescript";
+import { addressFrom, scan } from "../scripts/check-no-email.ts";
+import { EMAIL_FILE } from "../scripts/email-parts.ts";
+
+export function checkEmail(dir: string) {
+  const file = process.env.DPOS_EMAIL ?? EMAIL_FILE;
+  if (!existsSync(file)) return;
+  const address = addressFrom(file);
+  const needles = ["@", "&#64;", "&#x40;", "%40"].map((at) =>
+    address.replace("@", at),
+  );
+  const hits = scan([dir], ...needles);
+  if (hits.length) throw new Error(`email LEAK in ${hits.join(", ")}`);
+}
+
+// Go/no-go 2: follow static imports and re-exports, excluding dynamic import().
+function jsImports(source: string) {
+  const { statements } = ts.createSourceFile(
+    "chunk.js",
+    source,
+    ts.ScriptTarget.Latest,
+  );
+  const imports: string[] = [];
+  for (const node of statements) {
+    if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node))
+      continue;
+    const spec = node.moduleSpecifier;
+    if (spec && ts.isStringLiteral(spec)) imports.push(spec.text);
+  }
+  return imports;
+}
+
+const LIMIT = 27 * 1024;
+
+export function checkSize(dir: string) {
+  const index = join(dir, "index.html");
+  const indexUrl = pathToFileURL(index);
+  const { window } = new JSDOM(readFileSync(index, "utf8"), {
+    url: "https://site.invalid/",
+  });
+  const doc = window.document;
+  const inlineStyles = doc.querySelectorAll("style");
+  const style = doc.createElement("style");
+  doc.head.append(style);
+  const cssImports = (source: string) => {
+    style.textContent = source;
+    return Array.from(style.sheet!.cssRules)
+      .filter(
+        (rule): rule is CSSImportRule => rule instanceof window.CSSImportRule,
+      )
+      .map((rule) => rule.href);
+  };
+
+  let total = 0;
+  const seen = new Set<string>();
+  function add(ref: string, base = doc.baseURI) {
+    const url = new URL(ref, base);
+    if (url.protocol === "data:") return;
+    if (url.origin !== window.location.origin)
+      throw new Error(`External asset: ${url.href}`);
+    const file = fileURLToPath(new URL(`.${url.pathname}`, indexUrl));
+    if (seen.has(file)) return;
+    seen.add(file);
+    const bytes = readFileSync(file);
+    total += gzipSync(bytes).length;
+    const imports = file.endsWith(".css") ? cssImports : jsImports;
+    for (const dep of imports(bytes.toString("utf8"))) add(dep, url.href);
+  }
+
+  for (const script of doc.querySelectorAll<HTMLScriptElement>(
+    'script[type="module"]',
+  )) {
+    if (script.src) add(script.src);
+    else for (const dep of jsImports(script.text)) add(dep);
+  }
+  for (const inline of inlineStyles) {
+    for (const dep of cssImports(inline.textContent)) add(dep);
+  }
+  for (const link of doc.querySelectorAll<HTMLLinkElement>(
+    'link[rel~="stylesheet"][href], link[rel~="modulepreload"][href]',
+  )) {
+    add(link.href);
+  }
+  console.log(`Initial JS and CSS: ${total} bytes gzip (limit 27 KiB)`);
+  if (total > LIMIT) throw new Error("Initial JS and CSS exceed 27 KiB gzip");
+  return total;
+}
+
+export function checkBuild(root: string, remove = rmSync) {
+  const dir = resolve(root, "dist-site");
+  try {
+    checkEmail(dir);
+    checkSize(dir);
+  } catch (error) {
+    // R4: a separate preview must not serve rejected files.
+    try {
+      remove(dir, { recursive: true, force: true });
+    } catch (cleanup) {
+      throw new AggregateError(
+        [error, cleanup],
+        `${error}. Could not remove ${dir}: ${cleanup}`,
+      );
+    }
+    throw error;
+  }
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  checkBuild(resolve(import.meta.dirname, ".."));
+}

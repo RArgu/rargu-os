@@ -7,6 +7,8 @@ holds the project documentation for RArgu OS:
   The workflow is the `spec-driven` skill in `.agents/skills/`.
 - [mockups/](mockups/README.md): the approved HTML mocks. The current approved mock is the layout baseline.
 - [OWNER_QUESTIONS.md](OWNER_QUESTIONS.md): owner decisions made outside a spec.
+- [rebuild/](rebuild/feature-inventory.md): the rebuild (started 2026-12-13): the feature inventory for the
+  owner's keep or cut decisions, the research plan, and the research findings ([research.md](rebuild/research.md)).
 - `review/`: the critic output (Codex critiques, implementation reviews, mock-vs-build comparisons) with
   dispositions.
 - `ledger/`: one file for each session, with the commands that ran and their results.

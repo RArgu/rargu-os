@@ -569,12 +569,26 @@ test("option A: after the card's navigation Pentimento's title bar is below the 
 
 // ---- review fixes on a phone ----
 
+// R19, T5: Chrome delivers moves on the next frame and can drop a tap after a fling.
+function touchBeforeTap(page: Page, cdp: CDPSession) {
+  return async (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: Pt[],
+  ) => {
+    if (type === "touchEnd") await page.waitForTimeout(200);
+    await touch(cdp, type, points);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  };
+}
+
 test("the inset follows the bar's real bottom edge: a window at sheet y 0, navigated to, has its title bar below the bar", async ({
   page,
 }) => {
-  const cdp = await open(page);
+  const send = touchBeforeTap(page, await open(page));
   const go = async (id: string) => {
-    await page.locator("#card button[aria-expanded]").tap();
+    const toggle = page.locator("#card button[aria-expanded]");
+    await toggle.tap();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await page.locator(`#card [data-go="${id}"]`).tap();
     await settled(page);
   };
@@ -582,10 +596,10 @@ test("the inset follows the bar's real bottom edge: a window at sheet y 0, navig
   await go("pentimento");
   const b = (await page.locator('[data-win="pentimento"] .bar').boundingBox())!;
   const at: Pt = [b.x + b.width / 2, b.y + b.height / 2];
-  await touch(cdp, "touchStart", [at]);
+  await send("touchStart", [at]);
   for (let i = 1; i <= 8; i++)
-    await touch(cdp, "touchMove", [[at[0], at[1] - 10 * i]]);
-  await touch(cdp, "touchEnd", []);
+    await send("touchMove", [[at[0], at[1] - 10 * i]]);
+  await send("touchEnd", []);
   await settled(page);
   const tf = await page
     .locator('[data-win="pentimento"]')
@@ -650,7 +664,7 @@ const frames = (page: Page) =>
 test("R12.b (009 R7.a) opening and closing the card keeps the mark and the scroll", async ({
   page,
 }) => {
-  const cdp = await open(page);
+  const send = touchBeforeTap(page, await open(page));
   const toggle = page.locator("#card button[aria-expanded]");
   const keeps = async (want: string) => {
     expect(await nearest(page)).toBe(want);
@@ -671,11 +685,11 @@ test("R12.b (009 R7.a) opening and closing the card keeps the mark and the scrol
   await keeps("castlesiege");
   // after a manual pan: one finger on the paper below CastleSiege
   const s0 = await view(page);
-  await touch(cdp, "touchStart", [DEMO]);
+  await send("touchStart", [DEMO]);
   for (let i = 1; i <= 10; i++)
-    await touch(cdp, "touchMove", [[DEMO[0] - 30 * i, DEMO[1] - 20 * i]]);
+    await send("touchMove", [[DEMO[0] - 30 * i, DEMO[1] - 20 * i]]);
   await expect.poll(async () => (await view(page)).top).toBeGreaterThan(s0.top);
-  await touch(cdp, "touchEnd", []);
+  await send("touchEnd", []);
   await settled(page);
   await keeps(await nearest(page));
   // after a navigation

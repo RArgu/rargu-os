@@ -35,9 +35,9 @@ describe("015 R3.a scripts/check-no-email.ts", () => {
     writeFileSync(join(d, "index.html"), "<p>no address; a.b and c.test</p>");
     writeFileSync(join(d, "assets", "x.js"), 'x="A.B@C.test"');
     writeFileSync(join(d, "assets", "x.map"), "a.b@c.test");
-    expect(scan([d], "a.b@c.test").map((f) => f.slice(d.length))).toEqual([
-      "/assets/x.js",
-      "/assets/x.map",
+    expect(scan([d], "a.b@c.test")).toEqual([
+      join(d, "assets", "x.js"),
+      join(d, "assets", "x.map"),
     ]);
   });
   it("fails when a path is missing (not `clean`)", () => {

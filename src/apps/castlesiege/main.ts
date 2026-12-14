@@ -23,7 +23,7 @@ import {
   RULESET,
   isBotTurn,
   newSave,
-  readSave,
+  readSaveAsync,
   replay,
   serialize,
   setOptions,
@@ -79,6 +79,7 @@ export default async function main(os: OS): Promise<void> {
   let flipped = false;
   let thinking = false;
   let botCtl: AbortController | null = null;
+  let loadCtl: AbortController | null = null;
   let cursor: XY = { x: 3, y: 0 };
   let cell = 24;
   let sprites = buildSprites(await loadPalette(os));
@@ -735,7 +736,7 @@ export default async function main(os: OS): Promise<void> {
     stopBot();
     victoryDismissed = false;
     save = next;
-    states = replay(save, ruleset);
+    states.length = save.actions.length + 1;
     state = states[states.length - 1];
     selected = null;
     targets = new Map();
@@ -900,6 +901,7 @@ export default async function main(os: OS): Promise<void> {
             "OK",
             () => {
               dlg.close();
+              loadCtl?.abort();
               setGame(newSave({ mode, human, level, style: save.style }));
             },
             { primary: true },
@@ -926,15 +928,24 @@ export default async function main(os: OS): Promise<void> {
     }
   }
 
-  async function load(path: string, startup = false): Promise<void> {
+  async function load(startupPath?: string): Promise<void> {
+    // 017 R19: a second Open supersedes the first even while the picker is up.
+    loadCtl?.abort();
+    loadCtl = new AbortController();
+    const { signal } = loadCtl;
+    const path =
+      startupPath ??
+      (await os.ui.openFile({ filters: [".siege"], startDir: GAMES }));
+    if (!path || signal.aborted) return;
     try {
       const text = await os.fs.readText(path);
       // 003 R10: the whole file is checked first and replayed once
-      const read = readSave(text, true);
-      setGame(read.save, RULESET, read.states);
+      const read = await readSaveAsync(text, signal);
+      if (!signal.aborted) setGame(read.save, RULESET, read.states);
     } catch (err) {
+      if (signal.aborted) return;
       // 003 R10: a bad file leaves the current game as it is
-      if (!startup) {
+      if (!startupPath) {
         await os.ui.alert(
           `${baseOf(path)} could not be opened:\n${errorMessage(err)}\nThe current game stays.`,
           "CastleSiege",
@@ -945,15 +956,11 @@ export default async function main(os: OS): Promise<void> {
         `${baseOf(path)} could not be opened:\n${errorMessage(err)}\nA new game starts instead.`,
         "CastleSiege",
       );
+      if (signal.aborted) return;
       setGame(
         newSave({ mode: save.mode, human: save.human, level: save.level }),
       );
     }
-  }
-
-  async function openGame(): Promise<void> {
-    const path = await os.ui.openFile({ filters: [".siege"], startDir: GAMES });
-    if (path) await load(path);
   }
 
   // ----- menus -----
@@ -1014,7 +1021,7 @@ export default async function main(os: OS): Promise<void> {
             shortcut: "Ctrl+S",
             action: () => void saveGame(),
           },
-          { label: "Open…", shortcut: "Ctrl+O", action: () => void openGame() },
+          { label: "Open…", shortcut: "Ctrl+O", action: () => void load() },
           // 003 R4: no Exit on the sheet
         ],
       },
@@ -1104,6 +1111,7 @@ export default async function main(os: OS): Promise<void> {
     offs.push(() => ro.disconnect());
   }
   const shutdown = (): void => {
+    loadCtl?.abort();
     stopBot();
     music.stop();
     for (const off of offs) off();
@@ -1125,6 +1133,6 @@ export default async function main(os: OS): Promise<void> {
   buildBoard();
   render();
   root.focus();
-  if (os.argv[0]) await load(os.fs.resolve(os.argv[0]), true);
+  if (os.argv[0]) await load(os.fs.resolve(os.argv[0]));
   else botTurn();
 }
