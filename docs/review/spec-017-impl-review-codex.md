@@ -405,3 +405,249 @@ Resolve the remaining Medium findings and record their dispositions before accep
 **Unverified.** I did not run a build, lint, Vitest, Playwright, or an actual device measurement. My reproductions used source modules with synthetic inputs. I relied on the lead’s reports for browser results and live-build equivalence. I did not access the private email file.
 
 The planned T11 owner checks, real Safari, Samsung Internet, and 120 Hz remain outside this review.
+---
+
+# Round 2 (Codex)
+
+- CLI: `codex exec` on PATH (codex-cli 0.177.4), model `gpt-6.3-astra` (CLI default), effort high, sandbox read-only
+  (`windows.sandbox="elevated"`), `--ephemeral`, `--ignore-user-config`
+- Session id: 01a27383-7a98-78b3-a3d2-116b5414ddef · tokens: 145,306 · date: 2026-12-14
+- Reviewed: `git diff 2b965a8..10dc44a` (the round 1 fixes), HEAD `10dc44a`.
+
+## Round 2 dispositions (lead, 2026-12-14)
+
+All nine accepted round 1 findings are **closed** for their named failing cases (Codex's table below). This is the
+last round (`codex` skill: two rounds at most), so the open findings go to the owner with options; no fix is applied
+before the owner decides.
+
+| # | Sev | Finding | Lead check | Status | Cost |
+|---|---|---|---|---|---|
+| R2-1 | Med | Enter or Space on a focused Home button can move it off screen (only the Home key reveals) | Confirmed by reading: the `.home` click handler calls only `reset()` (`site/src/windows.ts`) | **Open, owner** | S |
+| R2-2 | Med | A keyboard move can leave the focused control under the minimap (`reason === "move"` skips the overlap check) | Confirmed by reading (`site/src/windows.ts`, `reveal`) | **Open, owner** | S |
+| R2-3 | Med | Drag a window without edge scroll (camera still "at start"), Expand, resize, Restore: the window can be off screen. A regression of the lead's rotation fix | Confirmed by reading (`site/src/main.ts` `resize()`; `atStart` stays true after a plain drag) | **Open, owner** | S |
+| R2-4 | Med | `measure-phone.ts` passes when View Transitions are missing and motion is on (counted as "instant") | Confirmed by reading (`scripts/measure.ts:34-37`). The S22+ Chrome has View Transitions, so this does not change the planned run | **Open, owner** | S |
+| R2-5 | Med | If deleting a rejected `dist-site/` fails, the cleanup error hides the email rejection | Plausible (Windows file lock); not reproduced | **Open, owner** | S |
+| R2-6 | Low | R9.c's text does not name the 15 px condition for edge scroll | Spec wording | Open, owner (spec text) | — |
+| R2-7 | Low | A failed timed action leaves the recorder installed in `measure-phone.ts` | Logged | Open, owner | — |
+| R2-8 | Low | `scripts/measure.ts` is not in the spec's Boundaries file list | Spec wording | Open, owner (spec text) | — |
+| Codex 13 | Low → reopened | A missing `links` or `stack` key passes the loader as `[]`; R1.b wants a build error | Confirmed by reading (`site/build-page.ts:82-89`) | Open, owner | S |
+
+## Codex output, round 2 (verbatim)
+
+# Spec 017 implementation review — round 2
+
+**Verdict: Fix the remaining focus issues before the owner preview. Correct the phone measurement gate before the S22+ run.**
+
+**Observed.** I reviewed `git diff 2b965a8..10dc44a`, the approved spec, both previous reviews, and the lead’s verification report. HEAD is `10dc44a`.
+
+I compared both commits with read-only `node --input-type=module` checks. I used jsdom, synthetic pointer events, simulated frames, and fixture data. I also tested the measurement functions with synthetic results.
+
+I changed no files. I made no browser, network, device, or deploy calls.
+
+## Accepted findings
+
+Closure applies to the failing case identified in round 1. The additional cases below have separate findings.
+
+| Finding | Verdict | Evidence and regression test |
+|---|---|---|
+| Codex 1 — Stationary bar press | **Closed** | `site/src/windows.ts:145-157,181-197`. A simulated 300 ms hold previously moved the camera 170.1 px. It now moves 0 px. `tests/site-e2e/windows.spec.ts:228-266` catches the original failure and protects small mouse drags. |
+| Codex 2 — Keyboard reveal | **Closed for the named cases** | `site/src/windows.ts:121-132`. After Home from 5,000 px away, CastleSiege stays at screen X 425. Previously it moved to −4,575. `tests/site-e2e/minimap.spec.ts:121-137` and `panel.spec.ts:122-140` catch the original failures. See findings 1 and 2 below. |
+| Codex 3 — Fixed refresh interval | **Closed** | `scripts/measure.ts:1-25`, `scripts/measure-phone.ts:217-221`. The sample `[0, 33.4, 66.8]` reports two misses. Calibration at 33.4 ms fails. `tests/unit/site/measure.test.ts:5-14` checks both behavior changes and the 100 ms cutoff. |
+| Codex 4 — Missing transition | **Closed for the named case** | `scripts/measure-phone.ts:135-174`, `scripts/measure.ts:27-43`. With motion enabled and transition support present, zero starts or an incomplete transition fails. `tests/unit/site/measure.test.ts:16-30` protects both cases. See finding 4. |
+| Codex 5 — Second contact in an app | **Closed** | `site/src/gestures.ts:69-79`. My mixed-contact simulation previously changed zoom from 0.5774 to 0.6391. Zoom now stays at 0.5774. `tests/site-e2e/touch.spec.ts:147-175` checks zoom and canvas events. |
+| Codex 7 — Resume routing | **Closed** | `site/vite.config.ts:6-8`. The old SPA fallback fails the new status assertion in `tests/site-e2e/page.spec.ts:34-44`. The lead recorded 404 and 200 for the two routes in `build-T11-fixes.md:212`. |
+| Codex 8 — Rejected output | **Closed for successful deletion** | `site/checks.ts:94-110`. The production caller selects the repository’s `dist-site/`. `tests/unit/site/checks.test.ts:33-45,72-74,77-91` checks deletion after either failure and retention after success. See finding 5. |
+| Lead 1 — Rotation while expanded | **Closed for the original start view** | `site/src/main.ts:134-145`. My simulation reproduced the old portrait camera after rotation. The new camera matches the landscape start. `tests/site-e2e/expand.spec.ts:469-486` catches the original failure. See finding 3. |
+| Lead 2 — Unused email helpers | **Closed** | `site/src/email.ts:1-11`. Both unused paths are gone. The old code fails the label assertion in `tests/unit/site/build-page.test.ts:58-66`. The unused export’s removal is verified by source inspection. |
+
+**Observed.** The lead’s three test adjustments preserve the original failure checks. The 0.99 viewport ratio still catches an offscreen window. The HTML request still exercises Vite’s fallback decision.
+
+`docs/specs/017-new-sheet/build-T11-fixes.md:188-201`
+
+## New findings
+
+### High
+
+None found.
+
+### Medium
+
+#### 1. Activating the Home button can still hide keyboard focus
+
+`site/src/windows.ts:101-112,121-132`
+
+**Observed.** The Home key calls `reveal()` after resetting the window. The Home button’s click handler calls only `reset()`.
+
+I repeated the 5,000 px case with the focused button’s `click()` method.
+
+| Action | Final screen X | Button retains focus |
+|---|---:|---|
+| Home key | 425 | Yes |
+| Home button activation | −4,575 | Yes |
+
+**Derived failure.** Move CastleSiege far away. Focus its Home button and press Enter or Space. The focused button moves offscreen.
+
+**Fix.** Reveal the window after keyboard activation of the Home button. Add Enter and Space to the distant Home test.
+
+This is an incomplete part of Codex 2.
+
+#### 2. Keyboard movement can hide a focused control behind the minimap
+
+`site/src/windows.ts:76-95`  
+`site/src/site.css:706-723`
+
+**Observed.** The new `reason === "move"` path skips the minimap overlap check. The viewport assertions also permit coverage by another element.
+
+At 1280 × 800 and 20% zoom, my simulation gave these results.
+
+| State | CastleSiege screen position |
+|---|---|
+| Before keyboard movement | (1100, 517) |
+| After 28 Alt + Down presses | (1100, 651.4) |
+| Minimap box origin | (1064, 644) |
+
+**Derived failure.** The whole window fits inside the viewport. Its focused Home button sits behind the opaque minimap. The same failure occurs when Home returns a window to that position.
+
+**Fix.** Check whether the minimap covers the focused control after keyboard movement. Preserve the camera for small steps that leave focus visible.
+
+Add an `elementFromPoint()` assertion, as in `tests/site-e2e/keyboard.spec.ts:85-90`.
+
+This is another incomplete part of Codex 2.
+
+#### 3. The resize fix can restore a moved window completely offscreen
+
+`site/src/main.ts:126-145`  
+`site/src/windows.ts:52-58,138-157`  
+`site/src/expand.ts:90-98`
+
+**Observed.** Moving a window without edge scrolling leaves `atStart` true. Resize now resets the camera while expanded. Restore suppresses the usual focus reveal.
+
+I compared both commits with simulated viewport sizes and the actual runtime modules.
+
+1. Start at 1280 × 800.
+2. Drag CastleSiege from (940, 112) to (260, 112).
+3. Expand it.
+4. Resize to 390 × 844.
+5. Press Escape.
+
+| Commit | Restored Expand button center X |
+|---|---:|
+| `2b965a8` | 349 |
+| `10dc44a` | −27.9 |
+
+**Derived failure.** At the new camera position, the window’s right edge is approximately −19 px. The entire window and its focused button disappear.
+
+**Fix.** When resize changes the camera during Expand, check the restored window’s current position. Reveal it if necessary. Preserve the current no-resize behavior and the original rotation test.
+
+This is a regression from the Lead 1 fix. Browser confirmation remains **Unverified**.
+
+#### 4. The phone gate can succeed without any animated samples
+
+`scripts/measure.ts:34-37`  
+`scripts/measure-phone.ts:249-268`  
+`tests/unit/site/measure.test.ts:27-29`
+
+**Observed.** Missing View Transition support and reduced motion use the same `instant` result.
+
+I ran the actual result aggregation with synthetic successful actions, reduced motion off, and View Transition support absent.
+
+```text
+15/15 runs passed
+6/6 instant runs passed
+exitCode = 0
+```
+
+**Derived failure.** A phone run with no transition support can return success without measuring the six required animations.
+
+R14.g permits an instant website fallback. The accepted disposition for Codex 4 requires a failed measurement when motion is enabled and no transition occurs.
+
+`docs/review/spec-017-impl-review-codex.md:23`
+
+**Fix.** Keep the separate instant report for reduced motion. Fail the animated measurement when transition support is absent and motion is enabled. Test the aggregate exit status.
+
+#### 5. A cleanup failure hides the original build rejection
+
+`site/checks.ts:94-103`  
+`package.json:17-18`
+
+**Observed.** `rmSync()` executes before the original error is rethrown. My in-memory simulation of a cleanup error returned `EBUSY` and lost the email rejection.
+
+**Derived failure.** If Windows prevents removal of a rejected file, the output can remain available to a separate preview command. That command performs no scan.
+
+**Fix.** Preserve both errors when cleanup fails. Run the email check before starting the standalone preview. Add a test with a simulated deletion failure.
+
+**Unverified.** I did not reproduce a Windows file lock or inspect any private address. The production deletion path itself is correctly scoped.
+
+### Low
+
+#### 6. Short edge drags no longer satisfy the literal R9.c case
+
+`site/src/windows.ts:151-156,191-197`  
+`docs/specs/017-new-sheet/spec.md:160-161`
+
+**Observed.** I simulated one second at 20 px depth in the right edge zone.
+
+| Pointer displacement | Camera travel |
+|---:|---:|
+| 0 px | 0 px |
+| 5 px | 0 px |
+| 14 px | 0 px |
+| 15 px | 420 px |
+
+The window follows every movement correctly.
+
+**Derived.** This follows the accepted threshold decision. R9.c still describes every held window without stating that threshold.
+
+**Fix.** Record the 15 px condition in R9.c. Add edge tests at 14 and 15 px. Keep the lead’s small mouse drag test.
+
+#### 7. A failed timed action leaves the recorder installed
+
+`scripts/measure-phone.ts:135-174,260-262`
+
+**Observed.** I simulated an exception from `play()`. The original transition method remained replaced, and one frame callback remained scheduled.
+
+**Derived.** A failed Expand can affect the following Restore sample because the script reuses that page.
+
+**Fix.** Stop the recorder in `finally`. Restore the original transition method and cancel the frame callback even when input fails.
+
+#### 8. The new measurement helper falls outside the approved file list
+
+`scripts/measure.ts:1-43`  
+`docs/specs/017-new-sheet/spec.md:301-305`
+
+**Observed.** The approved boundaries name `scripts/measure-phone.ts` and `scripts/capture-stills.ts`. They omit `scripts/measure.ts`.
+
+**Fix.** Record the helper in the spec boundaries. The separate module has a clear purpose because the unit tests can import it without starting Playwright.
+
+## Logged dispositions
+
+**Reopen Codex 13 — missing project fields.**
+
+`site/build-page.ts:82-89`  
+`docs/specs/017-new-sheet/spec.md:117-118`
+
+**Observed.** I passed the loader’s actual parsing and validation functions an in-memory copy of CastleSiege’s project metadata, removing one field at a time.
+
+| Missing field | Result |
+|---|---|
+| `summary` | Build validation error |
+| `stack` | Accepted as `[]` |
+| `links` | Accepted as `[]` |
+
+**Derived failure.** An accidental deletion of `links` silently removes a project’s destination from the generated page. R1.b requires a named build failure.
+
+**Fix.** Require both keys. Continue accepting explicit empty lists. Add the two missing-field cases to `tests/unit/site/build-page.test.ts:26-32`.
+
+I would keep Codex 6, 9, 10, 11, 12 and the logged transition rejection unchanged for this review. I found no new failing case in the current shipped content that changes those dispositions.
+
+## Ready for the owner preview?
+
+**No.** Fix findings 1–3 before the owner evaluates keyboard behavior and rotation. Fix finding 4 before accepting the phone measurements. Address finding 5 before relying on standalone preview after a rejected build.
+
+The original stationary press, mixed-contact pinch, refresh calculation, and start-view rotation fixes hold in my independent simulations.
+
+**Observed from the lead’s report.** The site unit suite passed 30 tests. Chromium passed 221 tests. Initial JavaScript and CSS measured 11,030 bytes gzip. The dry phone script passed 21 runs.
+
+`docs/specs/017-new-sheet/build-T11-fixes.md:203-213`
+
+**Unverified.** I did not rerun lint, Vitest, builds, Playwright, browser rendering, filesystem deletion, or device measurements. The recorded WebKit timing failure remains unchanged. The owner’s S22+ measurements, Android Back behavior, real Safari, Samsung Internet, and 120 Hz remain outside this review.
