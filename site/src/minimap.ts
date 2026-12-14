@@ -111,7 +111,7 @@ export function minimap(
     (e) => {
       if (held || e.button !== 0 || !e.isPrimary) return;
       mini.setPointerCapture(e.pointerId);
-      sheet.stop();
+      sheet.press(mini);
       const press = point(e);
       const { w, h } = sheet.view;
       const c = toSheet(sheet.camera, { x: w / 2, y: h / 2 });
@@ -143,6 +143,7 @@ export function minimap(
     if (e?.type === "pointerup") follow(e);
     const { id } = held;
     held = undefined;
+    sheet.release(mini);
     if (mini.hasPointerCapture(id)) mini.releasePointerCapture(id);
     refresh();
   }

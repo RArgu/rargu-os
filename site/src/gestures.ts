@@ -15,6 +15,8 @@ export interface Sheet {
   };
   schedule(): void;
   move(camera: Camera): void;
+  press(target: HTMLElement): void;
+  release(target: HTMLElement): void;
   stop(): void;
   fit(): void;
   flick(velocity: Point): void;
@@ -95,7 +97,7 @@ export function gestures(
       return;
 
     owner.setPointerCapture(e.pointerId);
-    sheet.stop();
+    sheet.press(vp);
     safari = undefined;
     fingers.set(e.pointerId, { ...point(e), owner });
     if (fingers.size === 2) {
@@ -146,6 +148,7 @@ export function gestures(
     pinch = safari = undefined;
     samples.length = 0;
     vp.classList.remove("panning");
+    sheet.release(vp);
     for (const [id, { owner }] of fingers)
       if (owner.hasPointerCapture(id)) owner.releasePointerCapture(id);
     fingers.clear();
@@ -227,7 +230,7 @@ export function gestures(
       if (sheet.expanded || inApp(e)) return;
       e.preventDefault();
       if (fingers.size) return;
-      sheet.stop();
+      sheet.press(vp);
       vp.classList.add("panning");
       safari = { camera: sheet.camera, center: point(e as Gesture) };
     },
@@ -249,8 +252,7 @@ export function gestures(
     (e) => {
       if (!safari) return;
       e.preventDefault();
-      vp.classList.remove("panning");
-      safari = undefined;
+      clear();
     },
     options,
   );

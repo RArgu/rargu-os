@@ -416,21 +416,25 @@ async function countReads(page: Page) {
   });
 }
 
+async function touchAt(page: Page, y: number) {
+  const session = await page.context().newCDPSession(page);
+  return (
+    type: "touchStart" | "touchMove" | "touchCancel" | "touchEnd",
+    ...xs: number[]
+  ) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: xs.map((x, id) => ({ x, y, id })),
+    });
+}
+
 test("R6.b, R6.d, R7.a a pan on a still becomes a pinch without layout reads", async ({
   page,
   isMobile,
 }) => {
   test.skip(!isMobile, "Touch profiles");
   await openSheet(page);
-  const session = await page.context().newCDPSession(page);
-  const touch = (
-    type: "touchStart" | "touchMove" | "touchCancel" | "touchEnd",
-    ...xs: number[]
-  ) =>
-    session.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: xs.map((x, id) => ({ x, y: 270, id })),
-    });
+  const touch = await touchAt(page, 270);
   expect(
     await page.evaluate(() => document.elementFromPoint(100, 270)?.tagName),
   ).toBe("IMG");
@@ -550,8 +554,7 @@ test("R8.a the grid repeats to every corner with the major lines through the ori
 });
 
 // Fix only event timestamps. The real pointer still has to acquire and release capture.
-async function flick(page: Page) {
-  await page.mouse.move(210, 8);
+async function fixFlickTimes(page: Page) {
   await page.evaluate(() => {
     for (const [type, value] of [
       ["pointerdown", 0],
@@ -564,10 +567,53 @@ async function flick(page: Page) {
         { once: true, capture: true },
       );
   });
+}
+
+async function flick(page: Page) {
+  await page.mouse.move(210, 8);
+  await fixFlickTimes(page);
   await page.mouse.down();
   await page.mouse.move(330, 8);
   await page.mouse.up();
 }
+
+test("Go/no-go 1 keeps will-change from paper press through a pause and glide", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(
+    !isMobile && page.viewportSize()!.width !== 1280,
+    "Phone or 1280 × 800",
+  );
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openSheet(page);
+  const world = page.locator("#world");
+  const start = await camera(page);
+  await expect(world).toHaveCSS("will-change", "auto");
+  const touch = isMobile ? await touchAt(page, 8) : undefined;
+  if (!touch) await page.mouse.move(210, 8);
+  await fixFlickTimes(page);
+  if (touch) await touch("touchStart", 210);
+  else await page.mouse.down();
+  await expect(world).toHaveCSS("will-change", "transform");
+  expect(await camera(page)).toEqual(start);
+
+  if (touch) await touch("touchMove", 330);
+  else await page.mouse.move(330, 8);
+  const release = start.x + 120;
+  near((await camera(page)).x, release);
+  await frame(page);
+  await frame(page);
+  await expect(world).toHaveCSS("will-change", "transform");
+
+  if (touch) await touch("touchEnd");
+  else await page.mouse.up();
+  await frame(page);
+  expect((await camera(page)).x).toBeGreaterThan(release);
+  await expect(world).toHaveCSS("will-change", "transform");
+  await expect(world).toHaveCSS("will-change", "auto");
+  near((await camera(page)).x, release + (3000 - 20) * 0.18);
+});
 
 test("R15.a reduced motion stops at release and Fit finishes in one frame", async ({
   page,

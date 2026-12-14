@@ -68,6 +68,7 @@ function start(signal: AbortSignal) {
   let camera = view.start;
   let atStart = true;
   let motion: ReturnType<typeof glide>;
+  const pressed = new Set<HTMLElement>();
   let release = 0;
   let frame = 0;
   let painted: Camera | undefined;
@@ -99,12 +100,13 @@ function start(signal: AbortSignal) {
       refreshMap = false;
     }
     if (!changed && !motion) {
-      world.style.willChange = "";
+      // Approach 4: an idle layer can keep text blurry.
+      if (!pressed.size) world.style.willChange = "";
       return;
     }
-    if (painted) {
+    if (painted && (!pressed.size || motion)) {
       world.style.willChange = "transform";
-      schedule(); // Clear the hint on the first idle frame.
+      schedule();
     }
     world.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
     // R8: keep the grid in screen space, even far from the origin.
@@ -176,6 +178,15 @@ function start(signal: AbortSignal) {
       return view;
     },
     move,
+    press(target) {
+      // Go/no-go 1: prepare the world before the first camera move.
+      sheet.stop();
+      pressed.add(target);
+      world.style.willChange = "transform";
+    },
+    release(target) {
+      if (pressed.delete(target)) schedule();
+    },
     stop() {
       motion = undefined;
     },
