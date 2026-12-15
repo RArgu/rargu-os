@@ -1,6 +1,6 @@
 # 018: Live demos in the new sheet (rebuild, part 2 of 4)
 
-**Status:** Critiqued 2026-12-14 (Codex, 15 findings: 12 accepted, 3 partly) · **Owner approval:** none yet ·
+**Status:** Approved 2026-12-14 (critiqued the same day: Codex, 15 findings, 12 accepted, 3 partly) · **Owner approval:** 2026-12-14, see the approval record ·
 **Gates needed:** none for the build. G-push stays with the owner. 018 has no deploy.
 **Related:** [spec 017](../017-new-sheet/spec.md) (the sheet, Done 2026-12-14, merged `f2acc10`);
 [feature inventory](../../rebuild/feature-inventory.md) rows P5 to P12; [site/README.md](../../../site/README.md)
@@ -216,4 +216,6 @@ The S22+ frame gate (017 Go/no-go 1) runs in spec 020 with the demos in place.
 
 ## Approval record
 
-(none yet)
+2026-12-14 — the owner: "Approve spec 018". Scope: the whole spec, R1 to R11, as critiqued. Decisions: keep the
+Pentimento sketch (P6); demo buttons tap directly on phones (no cover); a budget raise or a visible difference from
+today's demos needs the owner's OK.
