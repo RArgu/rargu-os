@@ -43,7 +43,7 @@ and asks the owner (spec Boundaries).
     `[popover]`; media in `site/public/`; the old cases ported
   - Verify: `npm run site:e2e` (`insider.spec.ts`, `instacad.spec.ts`)
   - Files: `site/src/demos/insider*`, `site/src/demos/instacad.*`, `site/public/media/`, the two specs
-- [ ] **T5** All demos together: touch, keyboard, requests, perf (R5, R8, R9, Go/no-go 1 to 3)
+- [x] **T5** All demos together: touch, keyboard, requests, perf (R5, R8, R9, Go/no-go 1 to 3)
   - Acceptance: R5.a, R5.b, R8.a (pre-input JS and CSS ≤ 27 KiB with the near demos), R9.a with each real demo;
     017's requests and speed tests updated; the perf test of Go/no-go 3 with dropped frames and paint time recorded
   - Verify: `npm run site:e2e`; `npm run site:e2e:all`
