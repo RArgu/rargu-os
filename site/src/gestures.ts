@@ -124,10 +124,10 @@ export function gestures(
       // R13 rule 4: include the first 15 px once a press becomes a move.
       if (distanceFrom(last, e) < tapLimit) return;
       cancelClick = true;
-      // 018 R5: cancel mouse moves on demo buttons, including Pause in the bar.
+      // 018 R5: Pause and Replay are demo buttons in the bar.
       if (
         e.pointerType === "mouse" &&
-        last.owner.matches(".demo-area button, .cr-pause")
+        last.owner.matches(".demo-area button, .cr-pause, .ins-replay")
       )
         return;
       pending = false;

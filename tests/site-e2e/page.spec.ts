@@ -13,12 +13,18 @@ const windows = [
   { id: "notes", title: "Notes" },
 ];
 
-test("017 R1.c, 018 R8 only the page, its assets, stills and six unit sheets ship", () => {
+test("017 R1.c, 018 R8 only the page, its assets, stills, unit sheets and InstaCAD media ship", () => {
   expect(readdirSync(dist).sort()).toEqual([
     "assets",
     "castlewars",
     "index.html",
+    "media",
     "stills",
+  ]);
+  expect(readdirSync(join(dist, "media")).sort()).toEqual([
+    "instacad-demo.mp4",
+    "instacad-demo.webm",
+    "instacad-poster.webp",
   ]);
   expect(readdirSync(join(dist, "castlewars")).sort()).toEqual([
     "archer.png",

@@ -102,7 +102,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         // 018 R1: these outlines sit directly on the window fill.
         if (
           offset === 0 &&
-          el.matches(".cw button, .pent-demo :is(button, .cmd)")
+          el.matches(".cw button, .pent-demo :is(button, .cmd), .ic-run")
         )
           return {
             name,

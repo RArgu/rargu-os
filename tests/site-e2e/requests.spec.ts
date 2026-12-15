@@ -8,7 +8,7 @@ async function checkRequests(
   requests: Request[],
   initial: number,
   origin: string,
-  pentimento: string[],
+  lazyDemos: string[],
 ) {
   const dist = resolve(import.meta.dirname, "../../dist-site");
   const allowed = new Map([["/", "document"]]);
@@ -20,6 +20,7 @@ async function checkRequests(
   for (const file of readdirSync(resolve(dist, "stills"))) {
     if (file.endsWith(".jpg")) allowed.set("/stills/" + file, "image");
   }
+  allowed.set("/media/instacad-poster.webp", "image");
   for (const unit of [
     "swordsman",
     "spearman",
@@ -38,10 +39,10 @@ async function checkRequests(
     expect(url.origin, url.href).toBe(origin);
     expect(request.method(), url.href).toBe("GET");
     expect(allowed.get(url.pathname + url.search), url.href).toBe(type);
-    // 018 R3: on narrow screens the sketch and its canvas font start after input.
+    // 018 R3: far demos and the sketch font can start after input.
     if (
       i >= initial &&
-      !pentimento.includes(url.pathname) &&
+      !lazyDemos.includes(url.pathname) &&
       !/^\/assets\/instrument-sans-latin-600-normal-[\w-]+\.woff2$/.test(
         url.pathname,
       )
@@ -175,8 +176,15 @@ test("R5.a, Go/no-go 2: initial assets and requests during use", async ({
     await expect(castle).not.toHaveClass(/\bresizing\b/);
   }
   await frame();
-  const pentimento = await page
-    .locator('[data-win="pentimento"] template')
-    .evaluate((t) => [t.dataset.js!, t.dataset.css!]);
-  await checkRequests(requests, initial, origin, pentimento);
+  const lazyDemos = await page
+    .locator(
+      ':is([data-win="pentimento"], [data-win="insider"], [data-win="instacad"]) .demo-area > template',
+    )
+    .evaluateAll((templates) =>
+      templates.flatMap((t) => [
+        t.getAttribute("data-js")!,
+        t.getAttribute("data-css")!,
+      ]),
+    );
+  await checkRequests(requests, initial, origin, lazyDemos);
 });

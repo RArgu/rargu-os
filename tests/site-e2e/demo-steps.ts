@@ -2,7 +2,10 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "../e2e/helpers";
 import { countReads } from "./layout-reads";
 
-export async function openDemo(page: Page, id: "pentimento" | "crawler") {
+export async function openDemo(
+  page: Page,
+  id: "pentimento" | "crawler" | "insider",
+) {
   const start = Date.UTC(2026, 11, 14);
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start + 1000);
@@ -18,7 +21,7 @@ export async function openDemo(page: Page, id: "pentimento" | "crawler") {
   await expect(win).toBeInViewport();
   await expect(win.locator(".demo-ready")).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
-  await page.clock.runFor(32); // 018 R9: cache controls on a stationary frame.
+  await page.clock.runFor(32);
   return win;
 }
 
