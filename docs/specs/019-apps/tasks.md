@@ -35,7 +35,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
 - [x] **T6** CastleSiege with the bot Worker and Close (R2, R6, R7, R13 for CastleSiege)
   - Acceptance: R2.c, R6.a (theme, victory, animation), R7.a, R12.a (level menu), R13.a, no rules items
   - Files: `site/apps/castlesiege/*`, `tests/unit/site/bot-worker.test.ts`, `tests/site-e2e/castlesiege.spec.ts`
-- [ ] **T7** All apps together (R3.a, R9, R10, R11, R15, Go/no-go 1 to 3)
+- [x] **T7** All apps together (R3.a, R9, R10, R11, R15, Go/no-go 1 to 3)
   - Acceptance: R15.a; the input, phone and Expand cases with each real app; the size, start-time and pan measurements
   - Files: `tests/site-e2e/requests.spec.ts`, `apps-all.spec.ts`, `apps-perf.spec.ts`
 - [ ] **T8** Live site unchanged, docs (R16, R17)

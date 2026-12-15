@@ -2,7 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import type { FrameLocator, Locator, Page } from "@playwright/test";
 import { LEVELS } from "../../site/apps/castlesiege/bot";
-import type { Search, Reply } from "../../site/apps/castlesiege/bot-worker";
+import { chooseKey, endgame, hot, keyMenu, watchWorker } from "./app-steps";
+import type { Reply } from "../../site/apps/castlesiege/bot-worker";
 import type { Action } from "../../site/apps/castlesiege/engine/index";
 import { newSave, serialize } from "../../site/apps/castlesiege/session";
 import {
@@ -34,18 +35,6 @@ const item = (app: App, name: string) =>
 const defaults = "Vs bot · Easy · Balanced · Move 1";
 const sword = { piece: "white:sword:1", to: { x: 4, y: 3 } };
 
-// castlesiege-sheet.spec.ts R7.a, R9.a. White's Sword on e8 can take the King on d9.
-const endgame = [
-  { piece: "white:sword:1", to: { x: 4, y: 4 } },
-  { piece: "black:sword:1", to: { x: 4, y: 7 } },
-  { piece: "white:sword:1", to: { x: 4, y: 6 } },
-  { piece: "black:sword:0", to: { x: 2, y: 7 } },
-  { piece: "white:sword:1", to: { x: 4, y: 7 } },
-  { piece: "black:hammer:1", to: { x: 3, y: 5 } },
-];
-const hot = (actions: Action[]) =>
-  serialize({ ...newSave({ mode: "hotseat" }), actions });
-
 async function direct(page: Page) {
   await page.goto(path);
   await expect(page.locator("html")).toHaveAttribute("data-state", "ready");
@@ -69,22 +58,6 @@ async function menu(app: App, head: string, name: string, sub?: string) {
   await button(app, head).click();
   await item(app, name).click();
   if (sub) await item(app, sub).click();
-}
-
-// A resting pointer can already have marked a row. Stop on the label.
-async function chooseKey(popup: Locator, label: string) {
-  await expect(popup).toBeFocused();
-  const active = popup.locator(".active .menu-label");
-  await expect(async () => {
-    await popup.press("ArrowDown");
-    await expect(active).toHaveText(label, { timeout: 50 });
-  }).toPass({ intervals: [0], timeout: 5000 });
-  await popup.press("Enter");
-}
-
-async function keyMenu(app: App, head: string, name: string) {
-  await button(app, head).press("ArrowDown");
-  await chooseKey(app.getByRole("menu"), name);
 }
 
 async function open(app: App, text: string | Buffer | null, shortcut = false) {
@@ -574,56 +547,6 @@ test("R7.a Undo to zero moves makes direct Close reload without a prompt", async
   await reload;
   await expect(status(page)).toHaveText(defaults);
 });
-
-// Observe the real Worker. Hold a reply at the message boundary or let it enter the page's 300 ms delay.
-interface Turn {
-  search: Search;
-  result?: Reply;
-  stopped: boolean;
-  release(): void;
-}
-declare global {
-  interface Window {
-    turns: Turn[];
-  }
-}
-
-async function watchWorker(page: Page, hold: boolean) {
-  await page.addInitScript((hold) => {
-    window.turns = [];
-    window.Worker = class extends Worker {
-      private turn?: Turn;
-      constructor(url: URL | string, options?: WorkerOptions) {
-        super(url, options);
-        // Register before the game's onmessage. Worker events do not bubble.
-        this.addEventListener("message", (event) => {
-          if (!this.turn || !event.isTrusted) return;
-          this.turn.result = event.data;
-          if (hold) event.stopImmediatePropagation();
-        });
-      }
-      postMessage(search: Search) {
-        if (location.pathname !== "/apps/castlesiege/")
-          return super.postMessage(search);
-        const turn: Turn = (this.turn = {
-          search,
-          stopped: false,
-          release: () => {
-            this.dispatchEvent(
-              new MessageEvent("message", { data: turn.result }),
-            );
-          },
-        });
-        window.turns.push(turn);
-        super.postMessage(search);
-      }
-      terminate() {
-        if (this.turn) this.turn.stopped = true;
-        super.terminate();
-      }
-    };
-  }, hold);
-}
 
 async function held(page: Page, index = 0) {
   await expect

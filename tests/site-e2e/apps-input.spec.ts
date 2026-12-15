@@ -1,3 +1,4 @@
+import { camera, swipeCover } from "./app-steps";
 import type { Locator, Page } from "@playwright/test";
 import { input } from "../../site/apps/host/input";
 import { expect, test } from "../e2e/helpers";
@@ -63,14 +64,6 @@ async function canvasPage(page: Page) {
       </script>`,
     }),
   );
-}
-
-async function camera(page: Page) {
-  return page.evaluate(async () => {
-    await new Promise(requestAnimationFrame);
-    const m = new DOMMatrix(document.getElementById("world")!.style.transform);
-    return { x: m.e, y: m.f, z: m.a };
-  });
 }
 
 async function center(el: Locator): Promise<[number, number]> {
@@ -387,34 +380,7 @@ test("019 R9.a one tap starts Notes, Done covers it, only a tap returns to the d
   await expect(cover).toBeVisible();
   await expect(frame(page)).toHaveCSS("pointer-events", "none");
   await expect(frame(page)).toHaveAttribute("inert", "");
-  const before = await camera(page);
-  const [x, y] = await center(cover);
-  if (browserName === "chromium") {
-    const session = await page.context().newCDPSession(page);
-    // Model a move that stops before release. Chromium suppresses a tap after a fling.
-    const end = Date.now() / 1000;
-    for (const dx of [0, 20, 60, 100]) {
-      await session.send("Input.dispatchTouchEvent", {
-        type: dx ? "touchMove" : "touchStart",
-        touchPoints: [{ x: x + dx, y }],
-        timestamp: end - 0.6 + dx * 0.004,
-      });
-      await tick(page);
-    }
-    await session.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
-      touchPoints: [],
-    });
-  } else {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 100, y, { steps: 5 });
-    await page.mouse.up();
-  }
-  const after = await camera(page);
-  expect(after.x - before.x).toBeCloseTo(100, 0);
-  expect(after.y).toBeCloseTo(before.y, 1);
-  expect(after.z).toBe(before.z);
+  await swipeCover(page, cover, browserName);
   await expect(cover).toBeVisible();
   expect(await events.jsonValue()).toEqual([]);
   await cover.tap();
