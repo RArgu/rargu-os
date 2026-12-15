@@ -3,18 +3,27 @@ import { h } from "../ui/dom";
 import { closeMenus, popupMenu } from "../ui/menu";
 import { matchShortcut } from "./shortcuts";
 
-export function menuBar(area: HTMLElement) {
+export function menuBar(area: HTMLElement, signal: AbortSignal) {
   const bar = h("div", { class: "host-root host-bar" });
   let menu: MenuSpec;
-  area.addEventListener("keydown", (ev) => {
-    if (ev.defaultPrevented || !menu || document.querySelector("dialog[open]"))
-      return;
-    const item = matchShortcut(menu.items, ev);
-    if (item) {
-      ev.preventDefault();
-      item.action?.();
-    }
-  });
+  // A canvas press or a WebKit button click can leave focus on the page body.
+  document.addEventListener(
+    "keydown",
+    (ev) => {
+      if (
+        ev.defaultPrevented ||
+        !menu ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      const item = matchShortcut(menu.items, ev);
+      if (item) {
+        ev.preventDefault();
+        item.action?.();
+      }
+    },
+    { signal },
+  );
   // the row's open menu and its headers
   let popup: { close(): void } | null = null;
   let heads: HTMLElement[] = [];

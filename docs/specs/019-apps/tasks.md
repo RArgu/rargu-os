@@ -26,7 +26,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
   - Acceptance: R8.a (without Paint), R8.b, R9.a, R10.a, R11.a with Notes and a test app
   - Files: `site/src/live.ts`, `site/src/expand.ts`, `site/src/gestures.ts`, `site/src/apps.ts`, `site/apps/host/*`,
     `tests/site-e2e/apps-input.spec.ts`
-- [ ] **T4** Paint (R2, R8 and R12 for Paint)
+- [x] **T4** Paint (R2, R8 and R12 for Paint)
   - Acceptance: the Paint cases of R2.b with the two-finger pan, R7.a, R8.a, R12.a
   - Files: `site/apps/paint/*`, `tests/site-e2e/paint.spec.ts`
 - [ ] **T5** Music and the pause (R2 for Music, R6)

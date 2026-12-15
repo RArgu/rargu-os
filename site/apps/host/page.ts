@@ -30,7 +30,7 @@ function windows(
   const callbacks: (() => boolean | void)[] = [];
   const win: AppWindow = {
     root,
-    setMenu: menuBar(area),
+    setMenu: menuBar(area, signal),
     setTitle(title) {
       document.title = title;
       post({ type: "title", title });

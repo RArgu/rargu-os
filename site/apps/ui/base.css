@@ -68,6 +68,11 @@ input[type="text"]:focus-visible {
     calc(var(--u) * 4) calc(var(--u) * 3),
     calc(var(--u) * 5) calc(var(--u) * 2);
 }
+.glyph.square {
+  background: var(--g);
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 6);
+}
 /* ---------- buttons ---------- */
 
 .btn {
@@ -143,6 +148,72 @@ textarea {
   resize: none;
   line-height: 1.1;
 }
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+  vertical-align: middle;
+  clip-path: polygon(
+    25% 0,
+    75% 0,
+    75% 8.4%,
+    91.6% 8.4%,
+    91.6% 25%,
+    100% 25%,
+    100% 75%,
+    91.6% 75%,
+    91.6% 91.6%,
+    75% 91.6%,
+    75% 100%,
+    25% 100%,
+    25% 91.6%,
+    8.4% 91.6%,
+    8.4% 75%,
+    0 75%,
+    0 25%,
+    8.4% 25%,
+    8.4% 8.4%,
+    25% 8.4%
+  );
+  background: var(--outline);
+  border: none;
+  box-shadow:
+    inset 0 0 0 var(--u) var(--outline),
+    inset 0 0 0 calc(var(--u) * 6) var(--document);
+}
+input[type="radio"]:checked {
+  box-shadow:
+    inset 0 0 0 var(--u) var(--outline),
+    inset 0 0 0 calc(var(--u) * 3) var(--document),
+    inset 0 0 0 calc(var(--u) * 6) var(--title-active);
+}
+label.check {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  min-height: var(--hit);
+}
+/* a radio is clipped to a stepped circle (base.css) and sits at its
+   label's edge: the ring is drawn over the label, by a layer above the
+   radio, with half-ring bands so it fits a 16 px label at any zoom */
+.host-root input[type="radio"]:focus-visible {
+  outline: none !important;
+}
+.host-root label:has(input[type="radio"]:focus-visible) {
+  position: relative;
+}
+.host-root label:has(input[type="radio"]:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: var(--ring, 2px) solid var(--focus);
+  outline-offset: calc(-1.5 * var(--ring, 2px));
+  box-shadow: inset 0 0 0 calc(2 * var(--ring, 2px)) var(--paper);
+}
+
 /* ---------- scrollbars (fine pointers only; touch keeps native) ---------- */
 
 @media (pointer: fine) {
@@ -345,6 +416,15 @@ textarea {
   padding-bottom: calc(var(--u) * 3);
 }
 
+.col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.gap {
+  gap: calc(var(--u) * 6);
+}
 .app {
   display: flex;
   flex-direction: column;

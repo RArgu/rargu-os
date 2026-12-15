@@ -31,15 +31,6 @@ async function start(page: Page, id = "notes") {
 
 // Serve a canvas between two buttons and a native dialog. Run the real page input code.
 async function canvasPage(page: Page) {
-  await page.addInitScript(() => {
-    if (window !== top) return;
-    document.addEventListener("readystatechange", () => {
-      if (document.readyState === "interactive")
-        document.querySelector<HTMLElement>(
-          '[data-win="paint"] .demo-area',
-        )!.dataset.app = "Paint";
-    });
-  });
   await page.route("/apps/paint/", (route) =>
     route.fulfill({
       contentType: "text/html",

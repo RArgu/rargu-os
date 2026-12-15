@@ -15,11 +15,13 @@ async function checkRequests(
 ) {
   const dist = resolve(import.meta.dirname, "../../dist-site");
   const allowed = new Map([["/", "document"]]);
-  // Both HTML entries use index-<hash>. Match each page's exact build output.
+  // Notes and Paint share host chunks. Match the exact files linked by each page.
   const entries = (page: string) => {
     const html = readFileSync(resolve(dist, page, "index.html"), "utf8");
     return [
-      ...html.matchAll(/(?:src|href)="(\/assets\/index-[\w-]+\.(js|css))"/g),
+      ...html.matchAll(
+        /<(?:script|link)\b[^>]*\b(?:src|href)="(\/assets\/[\w-]+-[\w-]+\.(js|css))"/g,
+      ),
     ].map(
       ([, url, ext]) => [url, ext === "js" ? "script" : "stylesheet"] as const,
     );

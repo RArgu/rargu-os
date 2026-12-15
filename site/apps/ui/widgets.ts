@@ -1,4 +1,4 @@
-// Buttons for app controls and dialogs.
+// Buttons and radio groups for app controls and dialogs.
 import { h } from "./dom";
 import { icon } from "./icons";
 
@@ -30,5 +30,23 @@ export function button(
     opts.icon ? icon(opts.icon) : null,
     label ? h("span", { text: label }) : null,
   );
+  return el;
+}
+
+export function radioGroup<T extends string>(
+  name: string,
+  options: { value: T; label: string }[],
+  value: T,
+  onChange: (v: T) => void,
+): HTMLElement {
+  const el = h("div", { class: "col gap" });
+  for (const o of options) {
+    const input = h("input", { attrs: { type: "radio", name } });
+    input.checked = o.value === value;
+    input.addEventListener("change", () => input.checked && onChange(o.value));
+    el.append(
+      h("label", { class: "check" }, input, h("span", { text: o.label })),
+    );
+  }
   return el;
 }
