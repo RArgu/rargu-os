@@ -32,7 +32,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm test` (frame validation); `npm run site:build`; `npm run site:e2e` (`castlewars.spec.ts`)
   - Files: `scripts/` frame generator (new, site-only), `site/src/demos/castlewars*.ts|css`, `site/art/`,
     `site/public/castlewars/`, `tests/unit/site/castlewars-frames.test.ts`, `tests/site-e2e/castlewars.spec.ts`
-- [ ] **T3** Pentimento and Crawler (R1, R4 with Pentimento's `show`, R5, R7)
+- [x] **T3** Pentimento and Crawler (R1, R4 with Pentimento's `show`, R5, R7)
   - Acceptance: Pentimento pauses and resumes mid-line and reads no layout on a tick; its CSS animation has a local
     reduced-motion rule; Crawler streams only when seen; the old cases ported
   - Verify: `npm run site:e2e` (`pentimento.spec.ts`, `crawler.spec.ts`)
