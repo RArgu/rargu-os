@@ -152,6 +152,8 @@ export default async function main(os: OS): Promise<void> {
   let dirty = false;
   /** every edit and every new picture adds one: a Save or Open that waits can see it is old */
   let version = 0;
+  let opens = 0;
+  let saving = Promise.resolve(true);
   let forceClose = false;
   let undoStack: ImageData[] = [];
   let redoStack: ImageData[] = [];
@@ -486,6 +488,7 @@ export default async function main(os: OS): Promise<void> {
     if (sel.under) {
       // already cut: throw the floating piece away
       doc.data.set(sel.under);
+      touch();
     } else {
       pushUndo();
       fillRect(doc.data, doc.width, doc.height, sel.x, sel.y, sel.w, sel.h, bg);
@@ -758,6 +761,8 @@ export default async function main(os: OS): Promise<void> {
           if (sel.under && sel.pixels) {
             data.set(sel.under);
             blit(data, w, ht, sel.pixels, sel.w, sel.h, sel.x, sel.y);
+            // a piece that was already cut adds no undo step
+            touch();
           }
         }
         showMarquee();
@@ -767,7 +772,7 @@ export default async function main(os: OS): Promise<void> {
     }
     s.last = p;
     render();
-    if (s.pushed) refresh();
+    if (s.pushed || s.mode === "move") refresh();
   }
 
   function endStroke(): void {
@@ -896,8 +901,9 @@ export default async function main(os: OS): Promise<void> {
     return askToSave(os, "Save your picture first?", "Paint", save);
   }
 
-  async function load(file: string): Promise<void> {
-    const at = version;
+  /** `at`: the version the visitor agreed to replace. */
+  async function load(file: string, at: number): Promise<void> {
+    const id = ++opens;
     try {
       const st = await os.fs.stat(file);
       if (st.type === "dir") throw new Error(`${file} is a folder`);
@@ -922,7 +928,7 @@ export default async function main(os: OS): Promise<void> {
         sctx.fillRect(0, 0, bmp.width, bmp.height);
         sctx.drawImage(bmp, 0, 0);
         // the visitor opened another picture or drew while this one was decoded
-        if (at !== version) return;
+        if (at !== version || id !== opens) return;
         setPicture(
           sctx.getImageData(0, 0, bmp.width, bmp.height),
           os.fs.resolve(file),
@@ -939,7 +945,12 @@ export default async function main(os: OS): Promise<void> {
   }
 
   /** False if it failed, or if the picture changed while it was encoded. */
-  async function write(file: string): Promise<boolean> {
+  function write(file: string): Promise<boolean> {
+    // one at a time: an older picture must not be written last
+    return (saving = saving.then(() => writeNow(file)));
+  }
+
+  async function writeNow(file: string): Promise<boolean> {
     try {
       endStroke();
       const at = version;
@@ -972,8 +983,9 @@ export default async function main(os: OS): Promise<void> {
 
   async function open(): Promise<void> {
     if (!(await confirmDiscard())) return;
+    const at = version;
     const file = await os.ui.openFile({ filters: [".png"] });
-    if (file) await load(file);
+    if (file) await load(file, at);
   }
 
   function newDialog(): Promise<{ w: number; h: number } | null> {
@@ -1127,15 +1139,19 @@ export default async function main(os: OS): Promise<void> {
 
   win.onClose(() => {
     if (forceClose || !dirty) return true;
-    void askToSave(os, "Save your picture before closing?", "Paint", save).then(
-      (go) => {
-        if (go) {
-          forceClose = true;
-          // Only a successful Save clears the dirty mark.
-          win.close(!dirty);
-        }
-      },
-    );
+    // Only this question's own Save leaves a file on the sheet.
+    let saved = false;
+    void askToSave(
+      os,
+      "Save your picture before closing?",
+      "Paint",
+      async () => (saved = await save()),
+    ).then((go) => {
+      if (go) {
+        forceClose = true;
+        win.close(saved);
+      }
+    });
     return false;
   });
   os.bus.subscribe("sys:theme", () => void themeChanged());

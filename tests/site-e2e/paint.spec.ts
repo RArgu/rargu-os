@@ -725,10 +725,7 @@ test("R2.b theme follows the system and direct Close reloads fresh Paint", async
   expect(await shown(page, [[10, 10]])).toEqual([320, 200, WHITE]);
 });
 
-// Codex review 019, finding 1: the picture can change while its PNG is encoded.
-test("R2.b a stroke during a pending Save stays unsaved, and Close keeps the page", async ({
-  page,
-}) => {
+async function holdEncoder(page: Page) {
   await page.addInitScript(() => {
     const real = HTMLCanvasElement.prototype.toBlob;
     const held: (() => void)[] = [];
@@ -743,6 +740,14 @@ test("R2.b a stroke during a pending Save stays unsaved, and Close keeps the pag
     page.evaluate(() =>
       (window as unknown as { held: (() => void)[] }).held.shift()!(),
     );
+  return { held, release };
+}
+
+// Codex review 019, finding 1: the picture can change while its PNG is encoded.
+test("R2.b a stroke during a pending Save stays unsaved, and Close keeps the page", async ({
+  page,
+}) => {
+  const { held, release } = await holdEncoder(page);
   await direct(page);
   await menu(page, "View", "Zoom 2x");
   await draw(page, [10, 10], [40, 10]);
@@ -764,6 +769,92 @@ test("R2.b a stroke during a pending Save stays unsaved, and Close keeps the pag
   await expect.poll(held).toBe(1);
   await release();
   await expect(page).toHaveTitle("Paint - mine.png");
+});
+
+// Codex review 019, round 2, finding 1. Each change of a cut piece is an edit.
+test("R2.b moving or clearing a piece that is already cut marks the picture", async ({
+  page,
+}) => {
+  await direct(page);
+  await menu(page, "View", "Zoom 2x");
+  await draw(page, [10, 10], [40, 10]);
+  await button(page, "Select").click();
+  await draw(page, [8, 8], [42, 14]);
+  await draw(page, [20, 10], [20, 30]);
+  await menu(page, "File", "Save");
+  await acceptName(page, "untitled.png", "cut.png");
+  await expect(page).toHaveTitle("Paint - cut.png");
+  await draw(page, [20, 30], [20, 40]);
+  await expect(page).toHaveTitle("Paint - cut.png *");
+  await menu(page, "File", "Save");
+  await expect(page).toHaveTitle("Paint - cut.png");
+  await page.keyboard.press("Delete");
+  await expect(page).toHaveTitle("Paint - cut.png *");
+});
+
+// Codex review 019, round 2, finding 2.
+test("R12.a a second Save waits for the first, so the newest picture is written last", async ({
+  page,
+}) => {
+  const { held, release } = await holdEncoder(page);
+  const downloads: string[] = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await direct(page);
+  await draw(page, [10, 10], [40, 10]);
+  await menu(page, "File", "Save");
+  await acceptName(page, "untitled.png", "a.png");
+  await expect.poll(held).toBe(1);
+  await menu(page, "File", "Save");
+  await acceptName(page, "untitled.png", "b.png");
+  // Encode the newest first, if it did not wait.
+  await page.evaluate(async () => {
+    const { held } = window as unknown as { held: (() => void)[] };
+    await new Promise((r) => setTimeout(r, 200));
+    held.pop()!();
+  });
+  await expect.poll(() => downloads).toEqual(["a.png"]);
+  await expect.poll(held).toBe(1);
+  await release();
+  await expect.poll(() => downloads).toEqual(["a.png", "b.png"]);
+  await expect(page).toHaveTitle("Paint - b.png");
+});
+
+// Codex review 019, round 2, finding 3: the read of the chosen file can be slow too.
+test("R2.b a stroke during the read of the chosen file is kept", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const real = File.prototype.arrayBuffer;
+    let go!: () => void;
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    const read = { asked: false, go };
+    Object.assign(window, { read });
+    File.prototype.arrayBuffer = async function () {
+      read.asked = true;
+      await gate;
+      return real.call(this);
+    };
+    const decode = window.createImageBitmap;
+    window.createImageBitmap = async (source: ImageBitmapSource) => {
+      const bmp = await decode(source);
+      const close = bmp.close.bind(bmp);
+      bmp.close = () => {
+        close();
+        document.documentElement.dataset.decoded = "";
+      };
+      return bmp;
+    };
+  });
+  type Read = { read: { asked: boolean; go(): void } };
+  await direct(page);
+  await openFile(page, "small.png");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as Read).read.asked))
+    .toBe(true);
+  await draw(page, [10, 10], [40, 10]);
+  await page.evaluate(() => (window as unknown as Read).read.go());
+  await expect(page.locator("html")).toHaveAttribute("data-decoded", "");
+  await expect(page).toHaveTitle("Paint - untitled *");
 });
 
 // Codex review 019, finding 3.
@@ -845,7 +936,7 @@ async function onSheet(page: Page) {
 async function choose(
   app: FrameLocator,
   header: "File" | "View",
-  command: "New…" | "Close" | "Zoom 2x",
+  command: "New…" | "Close" | "Save" | "Zoom 2x",
 ) {
   await button(app, header).press("ArrowDown");
   const popup = app.getByRole("menu");
@@ -1005,6 +1096,33 @@ test("R7.a clean Close, Cancel, canceled name, Don't save and a fresh Start", as
   await expect(app.locator(".statusbar span").nth(1)).toHaveText("1x");
   await expect(bar(page)).toHaveText("Paint - untitled");
   expect(await pixels()).not.toBe(drawn);
+});
+
+// Codex review 019, round 2, finding 4: an earlier Save that ends during the question is not its answer.
+test("R7.a Don't save leaves no Download link, also when a Save just ended", async ({
+  page,
+}) => {
+  await holdEncoder(page);
+  const app = await onSheet(page);
+  await sheetZoom(page, 1);
+  await stroke(page);
+  await choose(app, "File", "Save");
+  await acceptName(app, "untitled.png", "early.png");
+  const inner = page.frames().find((f) => f.url().endsWith("/apps/paint/"))!;
+  const count = () =>
+    inner.evaluate(
+      () => (window as unknown as { held: unknown[] }).held.length,
+    );
+  await expect.poll(count).toBe(1);
+  await choose(app, "File", "Close");
+  await expect(dialog(app)).toContainText("Save your picture before closing?");
+  await inner.evaluate(() =>
+    (window as unknown as { held: (() => void)[] }).held.shift()!(),
+  );
+  await expect(bar(page)).toHaveText("Paint - early.png");
+  await button(app, "Don't save").press("Enter");
+  await closed(page);
+  await expect(win(page).getByRole("link")).toHaveCount(0);
 });
 
 // host-files.spec.ts R6.c and apps-frame.spec.ts R7.a Save on Close leaves the same bytes.

@@ -219,13 +219,14 @@ export function gestures(
   );
   window.addEventListener("blur", clear, options);
 
+  // A gesture of the sheet makes the iframes deaf: stop the browser's own zoom here.
+  const busy = () => vp.classList.contains("panning");
   vp.addEventListener(
     "wheel",
     (e) => {
       if (sheet.expanded) return;
       const app = inApp(e);
-      // During a drag the iframe is deaf, so stop the browser's own zoom here.
-      if (app && !fingers.size) return;
+      if (app && !busy()) return;
       e.preventDefault();
       if (app || safari || pinch) return;
       const unit =
@@ -243,9 +244,11 @@ export function gestures(
   vp.addEventListener(
     "gesturestart",
     (e) => {
-      if (sheet.expanded || inApp(e)) return;
+      if (sheet.expanded) return;
+      const app = inApp(e);
+      if (app && !busy()) return;
       e.preventDefault();
-      if (fingers.size) return;
+      if (app || fingers.size) return;
       sheet.press(vp);
       safari = { camera: sheet.camera, center: point(e as Gesture) };
     },

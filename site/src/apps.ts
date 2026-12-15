@@ -17,9 +17,9 @@ export function apps(
   window.addEventListener("blur", cancelFocus, { signal });
   // A window drag moves no camera and no focus.
   document.addEventListener(
-    "pointermove",
-    () => {
-      if (pending && document.querySelector(".sheet-win.held")) cancelFocus();
+    "pointerdown",
+    (e) => {
+      if ((e.target as Element).closest(".bar")) cancelFocus();
     },
     { signal },
   );

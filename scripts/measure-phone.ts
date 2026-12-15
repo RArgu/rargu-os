@@ -144,7 +144,14 @@ function pathFor(page: Page, action: Action) {
           : box.y + box.height / 2,
       );
       const hit = document.elementFromPoint(x, y);
-      if (paper ? !hit?.matches("#vp, #world") : !target.contains(hit))
+      // 019 R9: on a phone the start control lies over the whole still.
+      const still =
+        selector === "img" &&
+        !!hit?.closest(".app-state .start") &&
+        target.closest(".demo-area")!.contains(hit);
+      if (
+        paper ? !hit?.matches("#vp, #world") : !target.contains(hit) && !still
+      )
         throw new Error("Start point misses " + (paper ? "paper" : selector));
       if (tap) return [[{ x, y, id: 0 }]];
 

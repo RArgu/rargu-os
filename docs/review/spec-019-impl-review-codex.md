@@ -25,6 +25,21 @@ Each accepted finding except 4 has a test. Each test was run on the old code at 
 | 10 | Partly | Active item, disabled items and submenus are exposed. **Open:** checked items; that needs the role `menuitemcheckbox` and a change to what the ported menu tests select |
 | 11 | Accepted | Hot-seat ends an idle Worker |
 
+## Dispositions, round 2 (Claude, 2026-12-15; the last round)
+
+Range `ea0a26b..0f5092e`, session `01a27948-c7c8-7fe0-8209-1ebe9947e30c`, 103,362 tokens. Each fix has a test that failed on
+`0f5092e` at 1280 and 390 px. **Codex has not seen these fixes** (two rounds at most).
+
+| # | Disposition | What was done |
+|---|---|---|
+| 1 | Accepted | Paint: moving or clearing a piece that is already cut counts as an edit |
+| 2 | Accepted | Paint: one Save at a time, in order |
+| 3 | Accepted | Paint: the version is taken before the file picker; only the last Open counts |
+| 4 | Partly | Paint: only the Save chosen in the Close question leaves a link. Music and Notes write at once, so they have no such wait. The host still reads the last written file; a WAV export between two steps of one Save is not excluded (**inferred:** not reachable by hand) |
+| 5 | Accepted | A press on a title bar cancels the pending focus |
+| 6 | Accepted | One rule for wheel and WebKit gestures: the sheet cancels them while any of its gestures runs, also on the minimap |
+| 404 note | Accepted | Round 1 finding 7 can also happen without cache headers (RFC 9110 § 15.5.5). It stays a check for 020, where the server is known |
+
 ## Round 1, verbatim
 
 Hold the preview for the data-loss findings. I reviewed `08bdf81..ea0a26b` with `git diff` and compared the affected behavior with the original apps. `git ls-tree` showed that all 11 CastleSiege engine and AI files match their originals. The T7 report records 2,050 browser tests passed. The cases below come from source review and three in-memory checks with controlled timing. [T7 build report](C:/Users/rodri/Documents/Projects/rargu-os/docs/specs/019-apps/build-T7.md:49)
@@ -58,3 +73,29 @@ Hold the preview for the data-loss findings. I reviewed `08bdf81..ea0a26b` with 
 11. **Hot-seat can retain an idle bot Worker for the rest of the session.** **Observed.** CastleSiege keeps the Worker after a reply and terminates it on a mode change only while `thinking` is true. **Derived case.** Let the bot finish one move, then switch to Hot-seat. The idle Worker remains until another operation stops it or the app closes. **Fix.** Terminate the Worker when switching to Hot-seat, including after a completed reply. [Worker reply](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/castlesiege/main.ts:528) · [Mode change](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/castlesiege/main.ts:805)
 
 **Unverified.** I did not rerun builds or browser suites in this read-only review. Real Safari audio, the S22+ trial, the known 10–11 px phone frame overflow, the side-by-side visual comparison, and live `dist/` hash parity remain outside this check. The T7 timing result also leaves open whether 4× CPU throttling reached the Worker. The verdict covers committed HEAD. The working tree already has separate focus-ring edits, which I did not validate. [T7 timing report](C:/Users/rodri/Documents/Projects/rargu-os/docs/specs/019-apps/build-T7.md:49) · [T8 and T9](C:/Users/rodri/Documents/Projects/rargu-os/docs/specs/019-apps/tasks.md:41)
+
+## Round 2, verbatim
+
+Round 2 verdict: hold the preview. Three Paint cases can still lose edits. I reviewed `git diff ea0a26b..HEAD -- site tests` at `0f5092e` and traced the affected code at that commit.
+
+## High
+
+1. **Paint misses edits to a floating selection.** **Observed.** Moving an already-lifted selection or clearing it changes pixels without advancing `version` or setting `dirty`. **Derived case.** Lift a selection, start Save, and move the selection again while PNG encoding waits. The PNG has the old position. Paint clears the unsaved mark, so Close, New, or Open can discard the move. **Smallest fix.** Call `touch()` when moving or clearing an already-lifted selection. Keep the existing undo behavior. [Selection move](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:752) · [Clear Selection](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:483) · [Save](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:942)
+
+2. **An older Paint Save can overwrite a newer Save.** **Observed.** Paint writes each PNG before it checks the version. A `node -` model confirmed that an older Save can finish last and leave `dirty` false. **Derived case.** Hold Save A, draw another stroke, and let Save B finish to the same filename. Release A. With automatic downloads blocked, the Download link now offers the older PNG, and Close skips the prompt. **Smallest fix.** Prevent overlapping saves to the same path from committing out of order. [Paint write](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:942) · [Download record](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/host/files.ts:80)
+
+3. **Paint Open starts its version check after the file import.** **Observed.** The host reads the selected file asynchronously before Paint records `version`. Open also has no request ID. **Derived case.** Hold the file read after the picker closes, draw a stroke, then release the read. Open accepts the stroke’s version and replaces the picture. If A and B are both decoding and A finishes first, A can also cause the newer B to be dropped. **Smallest fix.** Record the approved picture version and an Open request ID before launching the picker. Check both before replacing the picture. [Open command](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:973) · [Import read](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/host/memfs.ts:141) · [Open commit](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:925)
+
+## Medium
+
+4. **Close still takes its Download link from the last write.** **Observed.** The host captures `lastSave` before the timer. It still reads a shared record, and Paint and Music infer the Save choice from `dirty`. A `node -` model confirmed that a WAV write between the song write and Close acceptance can replace the record. **Derived case.** Hold a Paint Save, open Close, and release the Save while the question is open. Choose **Don’t save**. Close sees a clean picture and leaves a Download link anyway. **Smallest fix.** Pass the exact file from the Save chosen in the Close question to `win.close`. Pass no file for **Don’t save**. [Host snapshot](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/host/page.ts:114) · [Paint Close](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:1128) · [Music Close](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/music/main.ts:1034)
+
+5. **A starting app can take focus before the first drag move.** **Observed.** The sheet takes hold of a title bar on pointer down. Pending app focus clears on pointer move. **Derived case.** Hold the Notes script, press another window’s title bar, and release the script before moving the pointer. Notes can take focus while the visitor holds the bar. **Smallest fix.** Cancel pending app focus when the sheet takes hold of the title bar. [Drag start](C:/Users/rodri/Documents/Projects/rargu-os/site/src/gestures.ts:121) · [Focus cancellation](C:/Users/rodri/Documents/Projects/rargu-os/site/src/apps.ts:18) · [Ready handler](C:/Users/rodri/Documents/Projects/rargu-os/site/src/apps.ts:160)
+
+6. **The wheel guard misses sheet gestures that disable iframes.** **Observed.** A minimap drag sets the shared `panning` state without adding to `fingers`. The wheel handler uses `fingers` to decide whether to cancel an event over an app. Safari’s `gesturestart` also returns before canceling over an app. **Derived case.** Hold a minimap drag, move the pointer over running Paint, and use Ctrl+wheel. If the event reaches the sheet over Paint, the handler leaves browser zoom available. **Smallest fix.** Use the shared gesture state to cancel wheel and Safari gesture events over an app while the sheet owns input. [Minimap drag](C:/Users/rodri/Documents/Projects/rargu-os/site/src/minimap.ts:119) · [Wheel and Safari handlers](C:/Users/rodri/Documents/Projects/rargu-os/site/src/gestures.ts:224)
+
+**Other fixes checked in source.** A normal new stroke keeps Paint dirty and stops Save from authorizing Close, New, or Open. Once decoding starts, a new stroke also blocks the Open commit. Music’s first committed edit blocks the late demo and enables Play. Instruments marks the covered controls inert. The menu exposes the active item, disabled items, and submenu presence. The focus-ring change exempts text fields and clears `quiet` when focus leaves the frame. The full-width Start target and idle Worker fixes match their findings. [Paint](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/paint/main.ts:925) · [Music](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/music/main.ts:191) · [Instruments](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/music/parts.ts:437) · [Menus](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/ui/menu.ts:84) · [Focus ring](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/host/page.css:90) · [Start](C:/Users/rodri/Documents/Projects/rargu-os/site/src/site.css:502) · [Worker](C:/Users/rodri/Documents/Projects/rargu-os/site/apps/castlesiege/main.ts:807)
+
+The retry deferral has one factual correction. A browser can cache a 404 heuristically without explicit cache headers. [Round-one disposition](C:/Users/rodri/Documents/Projects/rargu-os/docs/review/spec-019-impl-review-codex.md:22) · [HTTP Semantics §15.5.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.5)
+
+**Unverified.** I did not run builds or browser suites. The two timing checks were in-memory models. Native picker and download timing, browser zoom, and visible focus behavior remain unverified.

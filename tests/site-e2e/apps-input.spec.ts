@@ -247,6 +247,31 @@ test("019 R8.a Ctrl + wheel over an app during a window drag zooms nothing", asy
   await page.mouse.up();
 });
 
+// Codex review 019, round 2, finding 6: the minimap and WebKit gestures follow the same rule.
+test("019 R8.a wheel and gesture over an app during a minimap drag zoom nothing", async ({
+  page,
+}) => {
+  await open(page);
+  await start(page);
+  const [x, y] = await center(page.locator("#mini"));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(page.locator("#vp")).toHaveClass(/\bpanning\b/);
+  const before = await camera(page);
+  const prevented = await win(page)
+    .locator(".demo-area")
+    .evaluate((el) => {
+      const init = { bubbles: true, cancelable: true, ctrlKey: true };
+      return [
+        new WheelEvent("wheel", { ...init, deltaY: -50 }),
+        Object.assign(new MouseEvent("gesturestart", init), { scale: 1 }),
+      ].map((e) => !el.dispatchEvent(e));
+    });
+  expect(prevented).toEqual([true, true]);
+  expect(await camera(page)).toEqual(before);
+  await page.mouse.up();
+});
+
 // compact-host.spec.ts R21: the next contact cannot pan or press a second app.
 test("019 R8.b the last app pointer releases the paper and other frames, including cancel", async ({
   page,
