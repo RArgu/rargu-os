@@ -1,6 +1,6 @@
 # 018: Live demos in the new sheet (rebuild, part 2 of 4)
 
-**Status:** Approved 2026-12-14 (critiqued the same day: Codex, 15 findings, 12 accepted, 3 partly) · **Owner approval:** 2026-12-14, see the approval record ·
+**Status:** Done 2026-12-14 (T1 to T7, branch `spec-018-demos`; the phone preview moved to spec 020 by the owner); approved 2026-12-14 (critiqued the same day: Codex, 15 findings, 12 accepted, 3 partly) · **Owner approval:** 2026-12-14, see the approval record ·
 **Gates needed:** none for the build. G-push stays with the owner. 018 has no deploy.
 **Related:** [spec 017](../017-new-sheet/spec.md) (the sheet, Done 2026-12-14, merged `f2acc10`);
 [feature inventory](../../rebuild/feature-inventory.md) rows P5 to P12; [site/README.md](../../../site/README.md)
@@ -84,7 +84,7 @@ with reasons. **Unverified** = not checked.
 | R6 | **Expand.** An expanded demo window keeps the same demo elements and state (no reload, no restart; the same `video` and `canvas` nodes), and its demo is the only one that runs. A Restore during the opening View Transition leaves the demo in the right state for its place. After Restore, R4 applies again. The demo's controls and footer fit in an expanded window at 761 × 700 and 390 × 844. | [Prop] | e2e | — |
 | R7 | **Reduced motion and theme.** Each demo keeps today's reduced-motion behavior, per demo: Castle Wars shows every unit at the first frame of the chosen animation (`castlewars.ts:46-49,196`); Pentimento shows the whole sketch at once; InstaCAD plays only on an explicit Run, and turning the setting on during playback pauses at the current time with Resume; Crawler shows its rows without streaming; Insider shows the end state of the chart. Pentimento's CSS animation has its own reduced-motion rule in `site/`. A change of the setting applies at once. Each demo has today's dark-theme colors, following the system setting. | [Prop] | e2e | — |
 | R8 | **Requests and size.** Every JS and CSS file the page loads before the first input counts toward 017 Go/no-go 2 (27 KiB gzip), demo chunks for near windows included. A demo adds only same-origin requests: its JS and CSS chunks, the Castle Wars PNGs, the InstaCAD poster when near and its video only on Run. `dist-site/` gains these assets and nothing else (017 R1.c lists them). | [Prop] | unit + e2e | — |
-| R9 | **Keyboard and screen readers.** Demo buttons keep today's names and states (`aria-pressed` and the like). When focus enters a window whose demo is not ready, the demo loads and focus stays in the window; once ready, its controls are in the Tab order after the window's links. A focus on a demo control moves the camera to show it (017 R17), and the sheet's cached control boxes include the new controls. | [Prop] | e2e | — |
+| R9 | **Keyboard and screen readers.** Demo buttons keep today's names and states (`aria-pressed` and the like). When focus enters a window whose demo is not ready, the demo loads and focus stays in the window; once ready, its demo-area controls are in the Tab order after the window's links; Crawler's Pause and Insider's Replay keep today's place in the bar, before the links (E1). A focus on a demo control moves the camera to show it (017 R17), and the sheet's cached control boxes include the new controls. | [Prop] | e2e | — |
 | R10 | **The live site does not change.** `npm run build` on the 018 branch writes the same `dist/` files, with the same contents, as on `main`. `npm test` and `npm run e2e` pass. | [Prop] | unit + e2e | — |
 | R11 | **Docs.** `site/README.md` describes the demos (where they live, the load and run rule, how to add one, how to regenerate the Castle Wars frames). `docs/specs/README.md` has the 018 row. Each task has its build report. | [Prop] | review | — |
 
@@ -219,3 +219,12 @@ The S22+ frame gate (017 Go/no-go 1) runs in spec 020 with the demos in place.
 2026-12-14 — the owner: "Approve spec 018". Scope: the whole spec, R1 to R11, as critiqued. Decisions: keep the
 Pentimento sketch (P6); demo buttons tap directly on phones (no cover); a budget raise or a visible difference from
 today's demos needs the owner's OK.
+
+2026-12-14 — the owner, after the desktop preview and the list of four decisions with recommendations: "Looks good.
+Push it". This accepts the preview and the four recommendations, and is the G-push for `spec-018-demos`:
+
+- **E1 (R9):** Crawler's Pause and Insider's Replay keep today's place in the bar, before the project links.
+- `windows.spec.ts:73` (017 R7.b) holds the demo chunks, so its limit of 5 layouts measures the sheet's drag alone.
+- The phone preview (R5 feel) moves to spec 020, with the S22+ run, before the switch.
+- Two rare differences from today are accepted: a failed InstaCAD poster shows Retry in place of Run, and Retry after
+  a failed Castle Wars sprite starts again at Idle.

@@ -52,7 +52,7 @@ and asks the owner (spec Boundaries).
   - Acceptance: R10.a; `site/README.md` demo section; the 018 row
   - Verify: `npm run build` on `main` and the branch in clean worktrees, SHA-256 compare; `npm test`; `npm run e2e`
   - Files: `site/README.md`, `docs/specs/README.md`
-- [ ] **T7** Reviews and the owner preview (R1.a, R5 feel)
+- [x] **T7** Reviews and the owner preview (R1.a, R5 feel)
   - Acceptance: the reviews below done, each finding with a disposition; `compare-vs-mock` of each demo window
     against a local build of today's site, each difference listed; the owner tries the preview on the desktop and a
     phone and accepts or rejects each difference
