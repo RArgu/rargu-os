@@ -76,7 +76,6 @@ function start(signal: AbortSignal) {
   let painted: Camera | undefined;
   let gridPosition = "";
   let refreshMap = false;
-  const pendingControls = new Set<Win>();
 
   // Go/no-go 1: only the focused element needs the zoomed ring width.
   function updateRing() {
@@ -115,20 +114,15 @@ function start(signal: AbortSignal) {
       refreshMap = false;
     }
     if (motion) schedule();
-    else if (!pressed.size && (z !== builtZ || pendingControls.size)) {
+    else if (!pressed.size && z !== builtZ) {
       if (changed || moved) schedule();
       else {
-        // 018 R9, 017 R7: a demo may finish loading in the middle of a gesture.
-        for (const win of pendingControls) cacheControls(win);
-        pendingControls.clear();
-        if (z !== builtZ) {
-          // Approach 4: one frame without the hint sharpens text at the settled zoom.
-          builtZ = z;
-          world.style.willChange = "";
-          requestAnimationFrame(() => {
-            world.style.willChange = "transform";
-          });
-        }
+        // Approach 4: one frame without the hint sharpens text at the settled zoom.
+        builtZ = z;
+        world.style.willChange = "";
+        requestAnimationFrame(() => {
+          world.style.willChange = "transform";
+        });
       }
     }
     if (!changed) return;
@@ -216,11 +210,7 @@ function start(signal: AbortSignal) {
       pressed.add(target);
     },
     release(target) {
-      if (
-        pressed.delete(target) &&
-        (camera.z !== builtZ || pendingControls.size)
-      )
-        schedule();
+      if (pressed.delete(target) && camera.z !== builtZ) schedule();
     },
     stop() {
       motion = undefined;
@@ -239,10 +229,8 @@ function start(signal: AbortSignal) {
   const checkDemos = demos(
     boxes,
     sheet,
-    (win) => {
-      pendingControls.add(win);
-      schedule();
-    },
+    // 018 R9, 017 R7: new demo controls are measured on demand by windows.ts.
+    (win) => win.controls.clear(),
     signal,
   );
   const live = liveAreas(boxes, sheet, signal);

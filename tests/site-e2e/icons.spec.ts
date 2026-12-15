@@ -17,7 +17,7 @@ test("D8 every bar has four decorative SVGs and keeps its button names", async (
     const name =
       (await title.getAttribute("aria-label")) ?? (await title.innerText());
     const bar = win.locator(".bar");
-    await expect(bar.locator("button")).toHaveText(["", ""]);
+    await expect(bar.locator(".home, .expand")).toHaveText(["", ""]);
     await expect(bar.locator(".home")).toHaveAccessibleName(
       `Send ${name} home`,
     );

@@ -1,0 +1,33 @@
+/* 006 R8: keep rejected rows at full opacity for contrast. */
+.crawl-demo .col h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 15px;
+  padding: 3px 6px 2px;
+  color: var(--ink);
+  background: var(--paper-2);
+  border-bottom: 2px solid var(--outline);
+  display: flex;
+  justify-content: space-between;
+}
+.crawl-demo .col li {
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crawl-demo .col li i {
+  font-style: normal;
+  color: var(--accent);
+}
+.crawl-demo .col li.no {
+  color: var(--ink-dim);
+  text-decoration: line-through;
+}
+.crawl-demo .col li.no i {
+  color: var(--ink-dim);
+}
+.crawl-demo .note {
+  color: var(--ink-dim);
+}

@@ -416,7 +416,9 @@ test("018 R9.a Tab keeps focus in the loading window and reaches the first ready
   const release = await holdChunk(page);
   const requests = await open(page, ["instacad"]);
   const target = win(page, "instacad");
-  await win(page, "pentimento").locator(".expand").focus();
+  const previous = win(page, "pentimento");
+  await previous.focus();
+  await previous.locator(".demo-ready .tb button").focus();
   await page.keyboard.press("Tab");
   await expect(target).toBeFocused();
   await expect.poll(() => requests).toContain("instacad.js");

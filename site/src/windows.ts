@@ -65,10 +65,34 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
     win.el.style.zIndex = String(++top);
   }
 
+  // 018 R9: a control added after the last resize is measured here, on a keyboard path, never during a move.
+  function controlBox(win: Win, el: Element | null) {
+    let box = el ? win.controls.get(el) : undefined;
+    if (
+      !box &&
+      el &&
+      el !== win.el &&
+      win.el.contains(el) &&
+      !win.el.hasAttribute("popover")
+    ) {
+      const outer = win.el.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const scale = win.w / outer.width;
+      box = {
+        x: (r.x - outer.x) * scale,
+        y: (r.y - outer.y) * scale,
+        w: r.width * scale,
+        h: r.height * scale,
+      };
+      win.controls.set(el, box);
+    }
+    return box;
+  }
+
   // R2-2: only the focused control needs to clear the map during a keyboard move.
   function focusCovered(win: Win, p: Point, z: number) {
     const map = sheet.view.mapbox;
-    const control = win.controls.get(document.activeElement!);
+    const control = controlBox(win, document.activeElement);
     const x = p.x + (control?.x ?? win.w / 2) * z;
     const y = p.y + (control?.y ?? win.h / 2) * z;
     return (

@@ -8,6 +8,7 @@ async function checkRequests(
   requests: Request[],
   initial: number,
   origin: string,
+  pentimento: string[],
 ) {
   const dist = resolve(import.meta.dirname, "../../dist-site");
   const allowed = new Map([["/", "document"]]);
@@ -37,7 +38,15 @@ async function checkRequests(
     expect(url.origin, url.href).toBe(origin);
     expect(request.method(), url.href).toBe("GET");
     expect(allowed.get(url.pathname + url.search), url.href).toBe(type);
-    if (i >= initial) expect(type, "R5 after input: " + url.href).toBe("image");
+    // 018 R3: on narrow screens the sketch and its canvas font start after input.
+    if (
+      i >= initial &&
+      !pentimento.includes(url.pathname) &&
+      !/^\/assets\/instrument-sans-latin-600-normal-[\w-]+\.woff2$/.test(
+        url.pathname,
+      )
+    )
+      expect(type, "R5 after input: " + url.href).toBe("image");
     types.add(type);
     if (type !== "script" && type !== "stylesheet") continue;
     const response = await request.response();
@@ -166,5 +175,8 @@ test("R5.a, Go/no-go 2: initial assets and requests during use", async ({
     await expect(castle).not.toHaveClass(/\bresizing\b/);
   }
   await frame();
-  await checkRequests(requests, initial, origin);
+  const pentimento = await page
+    .locator('[data-win="pentimento"] template')
+    .evaluate((t) => [t.dataset.js!, t.dataset.css!]);
+  await checkRequests(requests, initial, origin, pentimento);
 });
