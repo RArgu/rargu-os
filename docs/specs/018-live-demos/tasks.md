@@ -25,7 +25,7 @@ and asks the owner (spec Boundaries).
   - Verify: `npm run lint`; `npm test`; `npm run site:build`; `npm run site:e2e` (`demos-frame.spec.ts`)
   - Files: `site/build-page.ts`, `site/src/demos/index.ts`, `site/src/main.ts`, `site/src/site.css`,
     `tests/site-e2e/demos-frame.spec.ts`
-- [ ] **T2** Castle Wars: frames and demo (R1, R2, R4, R5, R7 for Castle Wars)
+- [x] **T2** Castle Wars: frames and demo (R1, R2, R4, R5, R7 for Castle Wars)
   - Acceptance: R2.a (each bad-file case); the checked-in frame module and its compare in `site:build`; the art in
     `site/art/castlewars/` and `site/public/castlewars/`; the demo ported with no `src/` import and no `ownPresses`;
     the old Castle Wars e2e cases ported, including the failed image with Retry
