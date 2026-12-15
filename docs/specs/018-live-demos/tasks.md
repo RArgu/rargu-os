@@ -48,7 +48,7 @@ and asks the owner (spec Boundaries).
     017's requests and speed tests updated; the perf test of Go/no-go 3 with dropped frames and paint time recorded
   - Verify: `npm run site:e2e`; `npm run site:e2e:all`
   - Files: `tests/site-e2e/requests.spec.ts`, `speed.spec.ts`, `demos-touch.spec.ts`, `demos-perf.spec.ts`
-- [ ] **T6** Live site unchanged, docs (R10, R11)
+- [x] **T6** Live site unchanged, docs (R10, R11)
   - Acceptance: R10.a; `site/README.md` demo section; the 018 row
   - Verify: `npm run build` on `main` and the branch in clean worktrees, SHA-256 compare; `npm test`; `npm run e2e`
   - Files: `site/README.md`, `docs/specs/README.md`
