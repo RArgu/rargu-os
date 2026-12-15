@@ -150,6 +150,8 @@ export default async function main(os: OS): Promise<void> {
   let doc = blank(320, 200);
   let path: string | null = null;
   let dirty = false;
+  /** every edit and every new picture adds one: a Save or Open that waits can see it is old */
+  let version = 0;
   let forceClose = false;
   let undoStack: ImageData[] = [];
   let redoStack: ImageData[] = [];
@@ -378,12 +380,17 @@ export default async function main(os: OS): Promise<void> {
     );
   }
 
+  function touch(): void {
+    version++;
+    dirty = true;
+  }
+
   function pushUndo(): ImageData {
     const snap = snapshot();
     undoStack.push(snap);
     if (undoStack.length > UNDO_DEPTH) undoStack.shift();
     redoStack = [];
-    dirty = true;
+    touch();
     return snap;
   }
 
@@ -394,7 +401,7 @@ export default async function main(os: OS): Promise<void> {
     dropSelection();
     redoStack.push(snapshot());
     doc = prev;
-    dirty = true;
+    touch();
     render();
     refresh();
   }
@@ -406,7 +413,7 @@ export default async function main(os: OS): Promise<void> {
     dropSelection();
     undoStack.push(snapshot());
     doc = next;
-    dirty = true;
+    touch();
     render();
     refresh();
   }
@@ -421,6 +428,7 @@ export default async function main(os: OS): Promise<void> {
     undoStack = [];
     redoStack = [];
     path = file;
+    version++;
     dirty = false;
     render();
     applyZoom();
@@ -889,6 +897,7 @@ export default async function main(os: OS): Promise<void> {
   }
 
   async function load(file: string): Promise<void> {
+    const at = version;
     try {
       const st = await os.fs.stat(file);
       if (st.type === "dir") throw new Error(`${file} is a folder`);
@@ -912,6 +921,8 @@ export default async function main(os: OS): Promise<void> {
         sctx.fillStyle = rgbToHex(bg);
         sctx.fillRect(0, 0, bmp.width, bmp.height);
         sctx.drawImage(bmp, 0, 0);
+        // the visitor opened another picture or drew while this one was decoded
+        if (at !== version) return;
         setPicture(
           sctx.getImageData(0, 0, bmp.width, bmp.height),
           os.fs.resolve(file),
@@ -927,14 +938,17 @@ export default async function main(os: OS): Promise<void> {
     }
   }
 
+  /** False if it failed, or if the picture changed while it was encoded. */
   async function write(file: string): Promise<boolean> {
     try {
       endStroke();
+      const at = version;
+      const history = undoStack;
       await os.fs.writeFile(file, await encode());
-      path = os.fs.resolve(file);
-      dirty = false;
+      if (history === undoStack) path = os.fs.resolve(file);
+      if (at === version) dirty = false;
       refresh();
-      return true;
+      return at === version;
     } catch (err) {
       await os.ui.alert(
         `Could not save ${file}:\n${errorMessage(err)}`,

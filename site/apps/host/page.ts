@@ -113,19 +113,22 @@ export async function start(
     const { fs, ui, lastSave } = files(area, ask, themes);
     const createWindow = windows(area, signal, (saved) => {
       life.abort();
+      // Read it now: an export can write another file before the timer.
+      const file = saved ? lastSave() : undefined;
       // Let the browser handle a Save click before leaving this page.
       setTimeout(() => {
-        if (embedded)
-          post({ type: "closed", file: saved ? lastSave() : undefined });
+        if (embedded) post({ type: "closed", file });
         else location.reload();
       });
     });
     if (embedded) {
       input(post, signal);
-      window.addEventListener("keydown", () => html.classList.remove("quiet"), {
-        capture: true,
-        signal,
-      });
+      // A Tab from the sheet sends no key here, so blur ends it too.
+      for (const type of ["keydown", "blur"])
+        window.addEventListener(type, () => html.classList.remove("quiet"), {
+          capture: true,
+          signal,
+        });
       window.addEventListener(
         "message",
         ({ source, origin, data }: MessageEvent<SheetMessage>) => {

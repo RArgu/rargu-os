@@ -187,6 +187,9 @@ export default async function main(os: OS): Promise<void> {
     }
     undoKey = key;
     undoAt = now;
+    // the visitor's song now: a late demo does not replace it
+    if (!ready) choices++;
+    ready = true;
     fn();
     dirty = true;
     render();

@@ -234,6 +234,46 @@ for (const action of ["New", "Open"])
     await expect(dialog(page)).toHaveCount(0);
   });
 
+// Codex review 019, finding 2.
+test("R4.a a late demo does not replace a note on the direct page", async ({
+  page,
+}) => {
+  const { release, requested } = await holdDemo(page);
+  await page.goto("/apps/music/");
+  await requested;
+  await grid(page).press("z");
+  await expect(page).toHaveTitle("Music - untitled *");
+  await expect(button(page, "Play")).toBeEnabled();
+  release();
+  await expect(page.locator("html")).toHaveAttribute("data-state", "ready");
+  await expect(page).toHaveTitle("Music - untitled *");
+  await expect(cell(page).locator(".n")).toHaveText("C-4");
+});
+
+// Codex review 019, finding 5.
+test("R11.a Tab does not reach the controls behind the Instruments sheet", async ({
+  page,
+}) => {
+  await direct(page);
+  await menu(page, "Song", "Instruments…");
+  await expect(button(page, "Done")).toBeFocused();
+  const behind = () =>
+    page
+      .locator(".trk")
+      .evaluate(
+        (root) =>
+          root.contains(document.activeElement) &&
+          !document.activeElement!.closest(".trk-sheet"),
+      );
+  for (const key of ["Shift+Tab", "Tab", "Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    expect(await behind()).toBe(false);
+  }
+  await button(page, "Done").press("Escape");
+  await expect(grid(page)).toBeFocused();
+  await expect(page.locator(".trk [inert]")).toHaveCount(0);
+});
+
 // quick-tools.spec.ts R8.a R3 retained menus and About after a menu rebuild.
 const menus = {
   File: [
@@ -997,7 +1037,8 @@ test("R12.a Export WAV cancels or renders once and Download gives the demo PCM",
   await button(page, "File").click();
   const command = page.locator(".menu-item", { hasText: "Export WAV…" });
   await expect(command).toHaveClass(/disabled/);
-  await command.click();
+  // force: Playwright waits for a disabled item, and this click must do nothing
+  await command.click({ force: true });
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   await page.evaluate(() => window.releaseRender());

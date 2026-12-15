@@ -160,7 +160,7 @@ for (const key of ["Enter", "Space"]) {
   });
 }
 
-for (const change of ["focus", "navigate", "reset", "pan"]) {
+for (const change of ["focus", "navigate", "reset", "pan", "drag"]) {
   test(`019 R3.b,c ${change} during startup cancels the pending focus`, async ({
     page,
   }) => {
@@ -174,6 +174,15 @@ for (const change of ["focus", "navigate", "reset", "pan"]) {
     if (change === "reset")
       await page.evaluate(() => document.getElementById("reset")!.click());
     if (change === "pan") await pan(page, 3000);
+    // Codex review 019, finding 6: a window drag moves no focus and no camera.
+    if (change === "drag") {
+      const box = (await win(page).locator(".bar").boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 30, y + 20, { steps: 3 });
+      await page.mouse.up();
+    }
     const active = await page.evaluateHandle(() => document.activeElement!);
     release();
     await expect(notes(page).locator("html")).toHaveAttribute(

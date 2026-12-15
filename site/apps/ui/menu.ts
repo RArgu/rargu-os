@@ -7,6 +7,7 @@ interface Open {
 }
 
 const stack: Open[] = [];
+let nextId = 1;
 let outsideBound = false;
 
 function bindOutside(): void {
@@ -83,6 +84,8 @@ export function popupMenu(
     active = i;
     const row = rows[i]?.row;
     row?.classList.add("active");
+    if (row) el.setAttribute("aria-activedescendant", row.id);
+    else el.removeAttribute("aria-activedescendant");
     // a menu taller than its room scrolls: keep the choice in view (only the
     // menu's own scroll, no ancestor's)
     if (row) {
@@ -139,7 +142,12 @@ export function popupMenu(
       "div",
       {
         class: "menu-item" + (item.disabled ? " disabled" : ""),
-        attrs: { role: "menuitem" },
+        attrs: {
+          id: `menu-item-${nextId++}`,
+          role: "menuitem",
+          "aria-disabled": item.disabled ? "true" : undefined,
+          "aria-haspopup": item.children ? "menu" : undefined,
+        },
         on: {
           pointerenter: () => {
             setActive(idx);

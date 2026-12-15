@@ -218,6 +218,35 @@ for (const z of [0.6, 1]) {
   });
 }
 
+// Codex review 019, finding 8: a drag makes the iframe deaf, so the sheet gets the wheel over the app.
+test("019 R8.a Ctrl + wheel over an app during a window drag zooms nothing", async ({
+  page,
+}) => {
+  await open(page);
+  await start(page);
+  const [x, y] = await center(win(page).locator(".bar"));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + 20, { steps: 3 });
+  const before = await camera(page);
+  const prevented = await win(page)
+    .locator(".demo-area")
+    .evaluate(
+      (el) =>
+        !el.dispatchEvent(
+          new WheelEvent("wheel", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+            deltaY: -50,
+          }),
+        ),
+    );
+  expect(prevented).toBe(true);
+  expect(await camera(page)).toEqual(before);
+  await page.mouse.up();
+});
+
 // compact-host.spec.ts R21: the next contact cannot pan or press a second app.
 test("019 R8.b the last app pointer releases the paper and other frames, including cancel", async ({
   page,

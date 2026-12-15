@@ -87,7 +87,7 @@ dialog::backdrop {
   outline-offset: calc(-2 * var(--ring, 2px)) !important;
   box-shadow: inset 0 0 0 calc(3 * var(--ring, 2px)) var(--paper) !important;
 }
-html.quiet .host-root :focus-visible {
+html.quiet .host-root :focus-visible:not(input, textarea) {
   outline: none !important;
   box-shadow: none !important;
 }

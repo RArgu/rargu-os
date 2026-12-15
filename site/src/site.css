@@ -501,6 +501,7 @@ html.sheet,
 /* The full still starts the app. Keep a saved download above the hit area. */
 .app-state:has(.start:not([hidden])) {
   width: 100%;
+  max-width: none;
   height: 100%;
   justify-content: center;
 }

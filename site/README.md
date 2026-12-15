@@ -1,29 +1,61 @@
-# Live areas for specs 018 and 019
+# Apps (spec 019)
 
-A live area is a container with `data-live` inside a `[data-win]` window. Mark the interactive part of `.demo-area` before the sheet starts.
-Keep the bar, project links and still pictures outside the live area. Spec 017 ships only still pictures.
+CastleSiege, Paint, Music and Notes are pages of their own at `/apps/<id>/`. The sheet shows each one in its window in a
+same-origin iframe. The same page also works when you open its address directly.
 
-```html
-<div class="demo-area" data-live>
-  <iframe title="Drawing app" srcdoc="..."></iframe>
-</div>
-```
+## Where they live
 
-## How the sheet handles input
+- `site/app-entries.ts` lists the apps. The build and the sheet's markup (`data-app`) both use this list.
+- `site/apps/<id>/`: `index.html`, `page.ts` (calls `start()`), `main.ts` (the app), `styles.css`.
+- `site/apps/host/`: what each page needs around the app: theme, menu row, dialogs, files in memory, shortcuts, input.
+- `site/apps/ui/` and `site/apps/lib/`: shared controls and helpers. `site/apps/music/engine.ts` also plays the CastleSiege songs.
+- Sheet side: `site/src/apps.ts` (Start, loading, errors, Close), `live.ts` (cover, Done, Esc, zoom), `messages.ts`.
 
-- On a touch-first screen (`pointer: coarse`), the sheet adds a **Tap to use** cover. The content is inert and the iframe has `pointer-events: none`.
-- On the sheet, swipe on the cover to pan. Add a second finger to pinch. A tap moves less than 15 CSS px and lasts less than 300 ms.
-- Tap the cover to activate the window. Unless the window is expanded, the sheet fits its width at up to 100% zoom. The app now receives touches, including pinches.
-- Use **Done** in the bar to restore the cover. On the sheet, you can also tap the paper or press Esc. Activating another window restores the first cover.
-- In an expanded window, press Esc or **Restore** to return to the sheet. **Expand** and **Restore** share one bar button with two inline SVG icons.
-- On a mouse screen (`pointer: fine`), every live area takes input immediately. There is no cover or Done button.
-- During a sheet pan, pinch or window drag, the sheet sets `pointer-events: none` on every iframe. When the gesture ends, each iframe returns to its previous state.
+## Start, pause and Close
 
-## Rules for the app
+- **Start:** no file of an app is requested before a press on Start or on its Quick tools icon. The still stays until the app
+  sends `ready`. After an error or 15 s, the window shows Try again.
+- **Seen:** the page has `html[data-seen]` and sends the event `seenchange`. An app that is not seen makes no sound and runs
+  no animation. It keeps its work and is never removed by itself.
+- **Close:** the app calls `win.close(saved)`. The sheet removes the iframe and shows the still again. Only a Save in the
+  Close question leaves a Download link under Start.
 
-Keep the container in place. The sheet finds live areas only at startup. Use a same-origin iframe so the sheet can hear Esc inside it.
-Handle input inside the app. Do not call `preventDefault()` on sheet events or override the sheet's pointer settings.
-Do not use browser storage. A network request from the app needs the owner's OK in its spec (G-net, `AGENTS.md`).
+## Messages
+
+`site/src/messages.ts` has the types. Each side accepts a message only from its partner window and its own origin.
+
+| From  | Message             | Meaning                                                                      |
+| ----- | ------------------- | ---------------------------------------------------------------------------- |
+| App   | `ready`, `failed`   | The start ended                                                              |
+| App   | `title`             | Text for the window's bar                                                    |
+| App   | `closed` (`file`)   | The app ended; `file` is the saved copy                                      |
+| App   | `press`, `release`  | A pointer is down in the app; the sheet takes no other gesture               |
+| App   | `leave` (`tab`)     | Esc that the app did not use; `tab`: the next Tab leaves the window          |
+| App   | `zoom`              | Ctrl or Command + wheel, or a touchpad pinch                                 |
+| Sheet | `seen`              | The window came into view or left it                                         |
+| Sheet | `focus` (`pointer`) | Focus the `[data-app-focus]` element; no focus ring after a start by pointer |
+
+## Input
+
+- On a mouse screen, a running app takes input at once. There is no cover and no Done button.
+- On a touch-first screen (`pointer: coarse`), a tap on the still starts the app and makes its window active. **Done** puts a
+  **Tap to use** cover on the app; its iframe is then `inert`. A tap on the cover makes it active again, with no new start.
+- One window is active at a time. A swipe or a pinch on a cover moves the sheet.
+- During a pan, a pinch or a window drag, iframes take no pointer events.
+- Esc goes to the app first. If the app does not use it, the sheet gets `leave`.
+- An app always has its desktop layout. In a narrower view the whole page is scaled to the width.
+
+The same cover rules apply to any `[data-live]` container that is in the page when the sheet starts.
+
+## Add an app
+
+1. Add its id to `site/app-entries.ts`. The window with that id must exist in the content.
+2. Make `site/apps/<id>/index.html` and `page.ts`, as for Notes. `start()` takes the manifest, the home size and `main`.
+3. In `main(os)`, call `os.ui.createWindow()`, fill `win.root`, and mark the first control with `data-app-focus`.
+4. Use `focus({ preventScroll: true })`. Stop timers and sound in `os.proc.onSignal`.
+5. No browser storage, no request to another host (G-net, `AGENTS.md`), no import from `src/`.
+6. Add it to `tests/site-e2e/app-steps.ts`. A page has a limit of 45 KiB of JS and CSS (gzip); `site/checks.ts` fails the
+   build above it.
 
 # Demos (spec 018)
 

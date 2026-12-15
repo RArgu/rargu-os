@@ -805,7 +805,8 @@ export default async function main(os: OS): Promise<void> {
     const next = setOptions(save, state, patch);
     save = next.save;
     // 003 R5, 008 R1: Hot-seat drops a pending bot reply
-    if (next.cancel && thinking) stopBot();
+    // Hot-seat needs no Worker, also not an idle one.
+    if (next.cancel && (thinking || save.mode === "hotseat")) stopBot();
     // 003 review: a selection made for the other opponent does not stay
     if (patch.mode) {
       selected = null;

@@ -222,9 +222,12 @@ export function gestures(
   vp.addEventListener(
     "wheel",
     (e) => {
-      if (sheet.expanded || inApp(e)) return;
+      if (sheet.expanded) return;
+      const app = inApp(e);
+      // During a drag the iframe is deaf, so stop the browser's own zoom here.
+      if (app && !fingers.size) return;
       e.preventDefault();
-      if (safari || pinch) return;
+      if (app || safari || pinch) return;
       const unit =
         e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? sheet.view.h : 1;
       if (e.ctrlKey || e.metaKey) {

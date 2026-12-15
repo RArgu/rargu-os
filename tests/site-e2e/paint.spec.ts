@@ -725,6 +725,94 @@ test("R2.b theme follows the system and direct Close reloads fresh Paint", async
   expect(await shown(page, [[10, 10]])).toEqual([320, 200, WHITE]);
 });
 
+// Codex review 019, finding 1: the picture can change while its PNG is encoded.
+test("R2.b a stroke during a pending Save stays unsaved, and Close keeps the page", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.toBlob;
+    const held: (() => void)[] = [];
+    Object.assign(window, { held });
+    HTMLCanvasElement.prototype.toBlob = function (cb, type) {
+      real.call(this, (blob) => held.push(() => cb(blob)), type);
+    };
+  });
+  const held = () =>
+    page.evaluate(() => (window as unknown as { held: unknown[] }).held.length);
+  const release = () =>
+    page.evaluate(() =>
+      (window as unknown as { held: (() => void)[] }).held.shift()!(),
+    );
+  await direct(page);
+  await menu(page, "View", "Zoom 2x");
+  await draw(page, [10, 10], [40, 10]);
+  await menu(page, "File", "Save");
+  await acceptName(page, "untitled.png", "mine.png");
+  await expect.poll(held).toBe(1);
+  await draw(page, [10, 30], [40, 30]);
+  await release();
+  await expect(page).toHaveTitle("Paint - mine.png *");
+  // The same during the Save of the Close question.
+  await menu(page, "File", "Close");
+  await button(page, "Save").click();
+  await expect.poll(held).toBe(1);
+  await draw(page, [10, 50], [40, 50]);
+  await release();
+  await expect(page).toHaveTitle("Paint - mine.png *");
+  expect(await shown(page, [[20, 50]])).toEqual([320, 200, BLACK]);
+  await menu(page, "File", "Save");
+  await expect.poll(held).toBe(1);
+  await release();
+  await expect(page).toHaveTitle("Paint - mine.png");
+});
+
+// Codex review 019, finding 3.
+test("R2.b a slow Open does not replace a newer stroke", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = window.createImageBitmap;
+    let go!: () => void;
+    const gate = new Promise<void>((resolve) => (go = resolve));
+    const state = { decoded: false, go, closed: false };
+    Object.assign(window, { state });
+    window.createImageBitmap = async (source: ImageBitmapSource) => {
+      const bmp = await real(source);
+      const close = bmp.close.bind(bmp);
+      bmp.close = () => {
+        close();
+        state.closed = true;
+      };
+      state.decoded = true;
+      await gate;
+      return bmp;
+    };
+  });
+  type State = { state: { decoded: boolean; closed: boolean; go(): void } };
+  const state = (key: "decoded" | "closed") =>
+    page.evaluate((key) => (window as unknown as State).state[key], key);
+  await direct(page);
+  await menu(page, "View", "Zoom 2x");
+  const picker = page.waitForEvent("filechooser");
+  await menu(page, "File", "Open…");
+  const image = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    return c.toDataURL().split(",")[1];
+  });
+  await (
+    await picker
+  ).setFiles({
+    name: "small.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(image, "base64"),
+  });
+  await expect.poll(() => state("decoded")).toBe(true);
+  await draw(page, [10, 10], [40, 10]);
+  await page.evaluate(() => (window as unknown as State).state.go());
+  await expect.poll(() => state("closed")).toBe(true);
+  await expect(page).toHaveTitle("Paint - untitled *");
+  expect(await shown(page, [[20, 10]])).toEqual([320, 200, BLACK]);
+});
+
 const win = (page: Page) => page.locator('[data-win="paint"]');
 const frame = (page: Page) => win(page).locator("iframe");
 const bar = (page: Page) => win(page).locator(".bar .t");

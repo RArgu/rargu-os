@@ -15,6 +15,14 @@ export function apps(
   };
   document.addEventListener("focusin", cancelFocus, { signal });
   window.addEventListener("blur", cancelFocus, { signal });
+  // A window drag moves no camera and no focus.
+  document.addEventListener(
+    "pointermove",
+    () => {
+      if (pending && document.querySelector(".sheet-win.held")) cancelFocus();
+    },
+    { signal },
+  );
 
   for (const win of boxes) {
     const { el } = win;

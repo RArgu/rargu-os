@@ -38,7 +38,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
 - [x] **T7** All apps together (R3.a, R9, R10, R11, R15, Go/no-go 1 to 3)
   - Acceptance: R15.a; the input, phone and Expand cases with each real app; the size, start-time and pan measurements
   - Files: `tests/site-e2e/requests.spec.ts`, `apps-all.spec.ts`, `apps-perf.spec.ts`
-- [ ] **T8** Live site unchanged, docs (R16, R17)
+- [x] **T8** Live site unchanged, docs (R16, R17)
   - Acceptance: R16.a; `site/README.md`; the index row
   - Files: `site/README.md`, `docs/specs/README.md`
 - [ ] **T9** Reviews and the owner preview (R2.a, R10 feel)

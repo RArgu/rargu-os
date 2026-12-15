@@ -191,6 +191,80 @@ test("R2.b a pointer start stays at the top with no focus ring until a key", asy
   await expect(app.locator("html")).not.toHaveClass(/quiet/);
 });
 
+// Codex review 019, finding 9: 12 px on each side of the still did nothing.
+test("R9.a a press near the edge of the still starts the game on a touch screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/\bsheet\b/);
+  test.skip(
+    !(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)),
+    "Only a touch screen starts from the whole still",
+  );
+  const box = (await win(page).locator("picture img").boundingBox())!;
+  const [x, y] = [box.x + 3, box.y + box.height / 2];
+  // Chromium can send a near miss to the closest button, so check the target too.
+  expect(
+    await start(page).evaluate(
+      (el, [x, y]) => document.elementFromPoint(x, y) === el,
+      [x, y],
+    ),
+  ).toBe(true);
+  await page.touchscreen.tap(x, y);
+  await expect(frame(page)).toHaveCount(1);
+});
+
+// Codex review 019, finding 11.
+test("R13.a Hot-seat ends the Worker that already replied", async ({
+  page,
+}) => {
+  await watchWorker(page, false);
+  await direct(page);
+  await move(page);
+  await expect(moves(page)).toHaveCount(2);
+  await expect(turn(page)).toContainText("Your move");
+  expect(await page.evaluate(() => window.turns[0].stopped)).toBe(false);
+  await menu(page, "Options", "Opponent", "Hot-seat");
+  expect(await page.evaluate(() => window.turns[0].stopped)).toBe(true);
+});
+
+// Codex review 019, finding 10.
+test("R11.a a menu names its active item for assistive technology", async ({
+  page,
+}) => {
+  await direct(page);
+  await button(page, "Options").press("ArrowDown");
+  const popup = page.getByRole("menu");
+  await popup.press("ArrowDown");
+  const id = await popup.getAttribute("aria-activedescendant");
+  expect(id).toBeTruthy();
+  await expect(page.locator("#" + id)).toHaveClass(/\bactive\b/);
+  await popup.press("Escape");
+  await button(page, "Game").press("ArrowDown");
+  await expect(popup.getByRole("menuitem", { name: "Undo" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+
+// As on today's site: a text field shows its ring after a pointer start too.
+test("R2.b Notes shows the ring on its text, and leaving an app ends the quiet start", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/\bsheet\b/);
+  const notes = page.locator('[data-win="notes"]');
+  const toggle = page.locator(".railtoggle");
+  if (await toggle.isVisible()) await toggle.click();
+  await page.locator('[data-go="notes"]').click();
+  const app = notes.locator("iframe").contentFrame();
+  await expect(app.locator("textarea")).toBeFocused();
+  await expect(app.locator("html")).toHaveClass(/quiet/);
+  await expect(app.locator("textarea")).toHaveCSS("outline-style", "solid");
+  await notes.focus();
+  await expect(app.locator("html")).not.toHaveClass(/quiet/);
+});
+
 test("R2.b menu order, shortcuts, About and a separate online tab", async ({
   page,
   context,
@@ -304,6 +378,8 @@ test("R12.a New Game has a modal level menu for pointer and keys, with one Escap
   await expect(level).toHaveAttribute("aria-expanded", "true");
   await popup.getByText("Hard").click();
   await expect(level).toHaveText("Hard");
+  // A resting pointer can mark its row again between the arrow key and Enter.
+  await page.mouse.move(0, 0);
   await level.press("ArrowDown");
   await expect(popup.locator(".menu-item:has(.check)")).toHaveText("Hard");
   await chooseKey(popup, "Normal");

@@ -434,8 +434,11 @@ export function sheet(
   body: HTMLElement,
   onClose: () => void,
 ): void {
+  // Tab must not reach the controls that the sheet hides.
+  const behind = [...root.children].filter((el) => !el.hasAttribute("inert"));
   const close = (): void => {
     el.remove();
+    for (const el of behind) el.removeAttribute("inert");
     onClose();
   };
   const done = button("Done", close, { primary: true });
@@ -450,6 +453,7 @@ export function sheet(
     // keys typed in a sheet are not pattern input
     ev.stopPropagation();
   });
+  for (const el of behind) el.setAttribute("inert", "");
   root.append(el);
   done.focus({ preventScroll: true });
 }
