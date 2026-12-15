@@ -22,8 +22,11 @@ for (const colorScheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme });
     await openSheet(page);
+    await expect(
+      page.locator('[data-win="castlewars"] .demo-ready'),
+    ).toBeAttached();
     const controls = page.locator(
-      "#card :is(button,a):visible, [data-win], [data-win] :is(button,a), .zoom button",
+      "#card :is(button,a):visible, [data-win], [data-win] :is(button,a):visible, .zoom button",
     );
     const order = await controls.evaluateAll((els) =>
       els
@@ -93,6 +96,14 @@ for (const colorScheme of ["light", "dark"] as const) {
         const offset = parseFloat(css.outlineOffset);
         if (!width || css.outlineStyle === "none")
           throw new Error(`No ring on ${name}`);
+        // 018 R1: the Castle Wars outline sits directly on the window fill.
+        if (offset === 0 && el.matches(".cw button"))
+          return {
+            name,
+            color: css.outlineColor,
+            adjacent: getComputedStyle(el.closest("[data-win]")!)
+              .backgroundColor,
+          };
         // R17.c: inset rings sit on the button fill. Outer rings have a solid band on both sides.
         if (offset < 0) {
           if (-offset <= width + parseFloat(css.borderRightWidth))

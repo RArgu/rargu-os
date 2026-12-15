@@ -344,15 +344,16 @@ test("R6.f focus in a window cannot scroll the sheet or document", async ({
   page,
 }) => {
   await openSheet(page);
+  await expect(
+    page.locator('[data-win="castlewars"] .demo-ready'),
+  ).toBeAttached();
   await wheel(page, { deltaX: -20000, deltaY: -20000 });
   const before = await camera(page);
-  const checked = await page.evaluate(async () => {
+  const controls = page.locator("[data-win] :is(a, button):visible");
+  const checked = await controls.evaluateAll(async (targets) => {
     const vp = document.getElementById("vp")!;
     const doc = document.scrollingElement!;
-    const controls = document.querySelectorAll<HTMLElement>(
-      "[data-win] :is(a, button)",
-    );
-    for (const control of controls) {
+    for (const control of targets) {
       control.focus();
       await new Promise(requestAnimationFrame);
       if (
@@ -364,7 +365,7 @@ test("R6.f focus in a window cannot scroll the sheet or document", async ({
       )
         throw new Error(`Focus or scroll failed at ${control.outerHTML}`);
     }
-    return controls.length;
+    return targets.length;
   });
   expect(checked).toBeGreaterThanOrEqual(9);
   // R17: focus moves the camera while both native scroll positions stay zero.

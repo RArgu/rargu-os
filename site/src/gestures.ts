@@ -123,8 +123,11 @@ export function gestures(
     if (pending) {
       // R13 rule 4: include the first 15 px once a press becomes a move.
       if (distanceFrom(last, e) < tapLimit) return;
-      pending = false;
       cancelClick = true;
+      // 018 R5: only touch pans from a demo button. Keep mouse capture until release.
+      if (e.pointerType === "mouse" && last.owner.matches(".demo-area button"))
+        return;
+      pending = false;
       if (drag) wins.hold(drag, last);
     }
     fingers.set(e.pointerId, { ...point(e), owner: last.owner });

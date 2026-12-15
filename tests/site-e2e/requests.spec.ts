@@ -19,6 +19,15 @@ async function checkRequests(
   for (const file of readdirSync(resolve(dist, "stills"))) {
     if (file.endsWith(".jpg")) allowed.set("/stills/" + file, "image");
   }
+  for (const unit of [
+    "swordsman",
+    "spearman",
+    "hammerman",
+    "archer",
+    "knight",
+    "wizard",
+  ])
+    allowed.set(`/castlewars/${unit}.png`, "image");
 
   let bytes = 0;
   const types = new Set<string>();
@@ -60,6 +69,10 @@ test("R5.a, Go/no-go 2: initial assets and requests during use", async ({
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/\bsheet\b/);
   await page.evaluate(() => document.fonts.ready);
+  // 018 R8: Castle Wars is near on all four start views. Include its post-load requests.
+  await expect(
+    page.locator('[data-win="castlewars"] .demo-ready'),
+  ).toBeAttached();
   await page.waitForLoadState("networkidle");
 
   const frame = () => page.evaluate(() => new Promise(requestAnimationFrame));

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -6,6 +6,29 @@ import { JSDOM } from "jsdom";
 import ts from "typescript";
 import { addressFrom, scan } from "../scripts/check-no-email.ts";
 import { EMAIL_FILE } from "../scripts/email-parts.ts";
+import { demoEntries } from "./demo-entries.ts";
+
+function linkDemos(dir: string) {
+  const file = join(dir, "manifest.json");
+  const manifest = JSON.parse(readFileSync(file, "utf8"));
+  const index = join(dir, "index.html");
+  let html = readFileSync(index, "utf8");
+  for (const { js, css } of demoEntries) {
+    for (const [key, src] of Object.entries({ js, css })) {
+      const attr = `data-${key}="/${src}"`;
+      const asset = manifest[src]?.file;
+      if (
+        !html.includes(attr) ||
+        !asset?.endsWith(`.${key}`) ||
+        !existsSync(join(dir, asset))
+      )
+        throw new Error(`Missing demo entry: ${src}`);
+      html = html.replace(attr, `data-${key}="/${asset}"`);
+    }
+  }
+  writeFileSync(index, html);
+  rmSync(file);
+}
 
 export function checkEmail(dir: string) {
   const file = process.env.DPOS_EMAIL ?? EMAIL_FILE;
@@ -44,6 +67,10 @@ export function checkSize(dir: string) {
     url: "https://site.invalid/",
   });
   const doc = window.document;
+  if (
+    doc.querySelector('template[data-js^="/src/"], template[data-css^="/src/"]')
+  )
+    throw new Error("Demo URLs still point to source files");
   const inlineStyles = doc.querySelectorAll("style");
   const style = doc.createElement("style");
   doc.head.append(style);
@@ -86,7 +113,8 @@ export function checkSize(dir: string) {
   )) {
     add(link.href);
   }
-  console.log(`Initial JS and CSS: ${total} bytes gzip (limit 27 KiB)`);
+  // 018 R8: the browser audit also counts near demos fetched before input.
+  console.log(`Static JS and CSS: ${total} bytes gzip (limit 27 KiB)`);
   if (total > LIMIT) throw new Error("Initial JS and CSS exceed 27 KiB gzip");
   return total;
 }
@@ -94,6 +122,7 @@ export function checkSize(dir: string) {
 export function checkBuild(root: string, remove = rmSync) {
   const dir = resolve(root, "dist-site");
   try {
+    if (existsSync(join(dir, "manifest.json"))) linkDemos(dir);
     checkEmail(dir);
     checkSize(dir);
   } catch (error) {

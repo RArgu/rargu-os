@@ -9,6 +9,7 @@ import {
   inks,
   loadColours,
 } from "../scripts/stack-colours.ts";
+import { demoEntries } from "./demo-entries.ts";
 import { LAYOUT } from "./src/layout.ts";
 
 const site = import.meta.dirname;
@@ -263,6 +264,10 @@ function windows(list: Project[], tints: Tints) {
       ? `<span class="t">${esc(bar)}</span>`
       : `<h2 class="t" id="${id}-title" aria-label="${name}">${esc(bar)}</h2>`;
     const demo = demos[id];
+    const entry = demoEntries.find((e) => e.id === id);
+    const urls = entry
+      ? ` data-js="/${entry.js}" data-css="/${entry.css}"`
+      : "";
     const details = project ? about(project, tints) : "";
     // 018 R1: Pause and Replay sit in the bar after the title, as today (scripts/sheet-content.ts:442).
     const header = `<div class="bar">
@@ -273,7 +278,7 @@ function windows(list: Project[], tints: Tints) {
       </div>`;
     return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
       ${header}${details}
-      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture>${demo ? `<template>${demo.body}</template>` : ""}</div>
+      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture>${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
       ${demo ? `<div class="wfoot">${demo.footer}</div>` : ""}
     </section>`;
   }).join("\n");
