@@ -11,7 +11,7 @@ change beyond the spec, or a change under `src/` stops and asks the owner.
 **Every task** also runs `npm run lint`, `npm test`, `npm run site:build`, `npm run site:e2e:all` (three browsers) and
 the old `npm run e2e` when shared files changed. **Every report** has the form of `spec-driven` step 5.
 
-- [ ] **T1** Page host and the Notes page (R1, R12, R14; R2 for Notes)
+- [x] **T1** Page host and the Notes page (R1, R12, R14; R2 for Notes)
   - Acceptance: the list of OS members and DOM helpers the apps use (assumption 2); `/apps/notes/` runs Notes directly
     with the new host: native dialogs, menu row, shortcuts, memory files, download with a link, theme and motion;
     menus open inside the top dialog; `site/checks.ts` fails an app page over 45 KiB; R12.a for Notes

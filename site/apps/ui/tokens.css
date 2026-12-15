@@ -1,0 +1,81 @@
+@font-face {
+  font-family: "Pixel Operator";
+  src: url("../../../public/fonts/PixelOperator.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Pixel Operator";
+  src: url("../../../public/fonts/PixelOperator-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "Pixel Operator Mono";
+  src: url("../../../public/fonts/PixelOperatorMono.ttf") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../../../public/fonts/instrument-sans-latin-400-normal.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../../../public/fonts/instrument-sans-latin-600-normal.woff2")
+    format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --u: 1px;
+  --text-size: 16px;
+  --font-ui: "Pixel Operator", monospace;
+  --font-mono: "Pixel Operator Mono", monospace;
+  --paper: #fff1e8;
+  --ink: #1d2b53;
+  --shadow: #1d2b53;
+  --focus: #1d2b53;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #111a33;
+    --ink: #fff1e8;
+    --shadow: #000;
+    --focus: #29adff;
+  }
+}
+
+/* Pages can override the host theme's roles on the body (015 R7). */
+body {
+  --chrome: var(--t-chrome, var(--p6));
+  --chrome-dark: var(--t-chrome-dark, var(--p5));
+  --chrome-light: var(--t-chrome-light, var(--p7));
+  --outline: var(--t-outline, var(--p0));
+  --title-active: var(--t-title-active, var(--p2));
+  --title-inactive: var(--t-title-inactive, var(--p5));
+  --text: var(--t-text, var(--p0));
+  --text-inverse: var(--t-text-inverse, var(--p7));
+  --text-dim: var(--t-text-dim, var(--p5));
+  --accent: var(--t-accent, var(--p12));
+  --error: var(--t-error, var(--p8));
+  --selection-bg: var(--t-selection-bg, var(--p12));
+  --selection-fg: var(--t-selection-fg, var(--p0));
+  --document: var(--t-document, var(--p7));
+  --document-text: var(--t-document-text, var(--p0));
+  --link: var(--t-link, var(--p1));
+  --heading: var(--t-heading, var(--p2));
+  --rule: var(--t-rule, var(--p1));
+  --hover: var(--t-hover, var(--p13));
+  --highlight: var(--t-highlight, var(--p14));
+  /* derived sizes */
+  --bar-h: calc(var(--text-size) + var(--u) * 6);
+  --pad: calc(var(--u) * 4);
+  --hit: 0px;
+}

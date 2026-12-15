@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  globSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -63,13 +69,13 @@ function jsImports(source: string) {
   return imports;
 }
 
-const LIMIT = 27 * 1024;
-
-export function checkSize(dir: string) {
-  const index = join(dir, "index.html");
-  const indexUrl = pathToFileURL(index);
+export function checkSize(dir: string, page = "index.html") {
+  const sheet = page === "index.html";
+  const limit = sheet ? 27 : 45;
+  const index = join(dir, page);
+  const indexUrl = pathToFileURL(join(dir, "index.html"));
   const { window } = new JSDOM(readFileSync(index, "utf8"), {
-    url: "https://site.invalid/",
+    url: new URL(sheet ? "/" : page, "https://site.invalid/").href,
   });
   const doc = window.document;
   if (
@@ -99,7 +105,7 @@ export function checkSize(dir: string) {
     if (seen.has(file)) return;
     seen.add(file);
     const bytes = readFileSync(file);
-    total += gzipSync(bytes).length;
+    total += gzipSync(bytes, sheet ? undefined : { level: 9 }).length;
     const imports = file.endsWith(".css") ? cssImports : jsImports;
     for (const dep of imports(bytes.toString("utf8"))) add(dep, url.href);
   }
@@ -119,8 +125,12 @@ export function checkSize(dir: string) {
     add(link.href);
   }
   // 018 R8: the browser audit also counts near demos fetched before input.
-  console.log(`Static JS and CSS: ${total} bytes gzip (limit 27 KiB)`);
-  if (total > LIMIT) throw new Error("Initial JS and CSS exceed 27 KiB gzip");
+  const prefix = sheet ? "" : `${page}: `;
+  console.log(
+    `${prefix}Static JS and CSS: ${total} bytes gzip (limit ${limit} KiB)`,
+  );
+  if (total > limit * 1024)
+    throw new Error(`${prefix}Initial JS and CSS exceed ${limit} KiB gzip`);
   return total;
 }
 
@@ -130,6 +140,8 @@ export function checkBuild(root: string, remove = rmSync) {
     if (existsSync(join(dir, "manifest.json"))) linkDemos(dir);
     checkEmail(dir);
     checkSize(dir);
+    for (const page of globSync("apps/*/index.html", { cwd: dir }))
+      checkSize(dir, page);
   } catch (error) {
     // R4: a separate preview must not serve rejected files.
     try {

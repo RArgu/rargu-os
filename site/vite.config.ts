@@ -12,11 +12,14 @@ export default defineConfig({
     outDir: resolve(root, "..", "dist-site"),
     emptyOutDir: true,
     manifest: "manifest.json",
+    // A polyfill chunk shared by the pages would be one more request.
+    modulePreload: { polyfill: false },
     rollupOptions: {
       // 018 R3: import() uses a URL, so Rollup cannot see the demo exports.
       preserveEntrySignatures: "exports-only",
       input: [
         resolve(root, "index.html"),
+        resolve(root, "apps/notes/index.html"),
         ...demoEntries.flatMap(({ js, css }) => [
           resolve(root, js),
           resolve(root, css),

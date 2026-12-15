@@ -13,8 +13,9 @@ const windows = [
   { id: "notes", title: "Notes" },
 ];
 
-test("017 R1.c, 018 R8 only the page, its assets, stills, unit sheets and InstaCAD media ship", () => {
+test("017 R1.c, 018 R8, 019 R1 only the page, the app pages, their assets, stills, unit sheets and InstaCAD media ship", () => {
   expect(readdirSync(dist).sort()).toEqual([
+    "apps",
     "assets",
     "castlewars",
     "index.html",
@@ -38,9 +39,12 @@ test("017 R1.c, 018 R8 only the page, its assets, stills, unit sheets and InstaC
     windows.flatMap(({ id }) => [`${id}.jpg`, `${id}-dark.jpg`]).sort(),
   );
   const assets = readdirSync(join(dist, "assets"), { withFileTypes: true });
+  const icons = readdirSync("site/apps/ui/icons");
   for (const file of assets) {
     expect(file.isFile(), file.name).toBe(true);
-    expect(file.name).toMatch(/-[\w-]+\.(js|css|woff2|ttf)$/);
+    if (file.name.endsWith(".png"))
+      expect(icons).toContain(file.name.replace(/-[\w-]{8}\.png$/, ".png"));
+    else expect(file.name).toMatch(/-[\w-]+\.(js|css|woff2|ttf)$/);
   }
   for (const ext of [".js", ".css", ".woff2", ".ttf"]) {
     expect(

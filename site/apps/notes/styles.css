@@ -1,0 +1,55 @@
+/* 015 R7: the yellow note stays yellow in both color schemes. */
+body {
+  --t-document: #fff3a8;
+  --t-document-text: #3b2a14;
+  --t-text: #3b2a14;
+  --t-text-inverse: #fff3a8;
+  --t-text-dim: #5c4423;
+  --t-chrome: #e8cf55;
+  --t-chrome-dark: #7a5c14;
+  --t-chrome-light: #fff8cc;
+  --t-title-active: #3b2a14;
+  --t-selection-bg: #3b2a14;
+  --t-selection-fg: #fff3a8;
+  --t-hover: #f4dc6b;
+  --t-highlight: #f4dc6b;
+  --t-status-bg: #fff3a8;
+  --t-status-text: #5c4423;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    --focus: #7f6b3a;
+  }
+}
+.writer textarea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: calc(var(--text-size) * var(--writer-zoom, 1));
+  padding: calc(var(--u) * 4);
+  overflow: auto;
+  tab-size: 2;
+}
+.writer .statusbar {
+  background: var(--t-status-bg, var(--chrome));
+  color: var(--t-status-text, inherit);
+}
+.writer textarea.nowrap {
+  white-space: pre;
+}
+.writer-find {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3);
+  border-top: var(--u) solid var(--chrome-dark);
+}
+.writer-find input {
+  flex: 1 1 calc(var(--u) * 60);
+}
