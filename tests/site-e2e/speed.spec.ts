@@ -1,12 +1,32 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/helpers";
+import { holdDemoScripts } from "./demo-steps";
 
 test.use({ headless: true });
 
-test("Go/no-go 3: cold phone load and project press on Fast 4G", async ({
+test("017 Go/no-go 3: cold phone load and project press on Fast 4G", async ({
   page,
   baseURL,
 }) => {
-  const origin = new URL(baseURL!).origin;
+  await measure(page, new URL(baseURL!).origin);
+});
+
+test("018 Go/no-go 2: project press while the demo chunks are loading", async ({
+  page,
+  baseURL,
+}) => {
+  const { pending, release } = await holdDemoScripts(page);
+  try {
+    await measure(page, new URL(baseURL!).origin, pending);
+  } finally {
+    release();
+  }
+  await expect(
+    page.locator('[data-win="instacad"] .demo-ready'),
+  ).toBeAttached();
+});
+
+async function measure(page: Page, origin: string, pending?: Set<string>) {
   await page.route(
     (url) => url.origin !== origin,
     (route) => route.abort(),
@@ -66,7 +86,15 @@ test("Go/no-go 3: cold phone load and project press on Fast 4G", async ({
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
   });
-  await page.waitForLoadState("networkidle");
+  if (pending) {
+    // All three near JS responses stay pending through the first paint after the tap.
+    await expect
+      .poll(() => [...pending].sort())
+      .toEqual(["castlewars", "crawler", "insider"]);
+  } else {
+    await expect(page.locator(".demo-ready")).toHaveCount(3);
+    await page.waitForLoadState("networkidle");
+  }
   await expect.poll(() => metrics.evaluate((m) => m.lcp)).toBeGreaterThan(0);
 
   // Reserve first-input for the project, including taps below the 16 ms event threshold.
@@ -80,8 +108,21 @@ test("Go/no-go 3: cold phone load and project press on Fast 4G", async ({
     await new Promise(requestAnimationFrame);
     return m;
   });
-  console.log(`LCP ${lcp} ms, CLS ${cls}, project press ${press} ms`);
-  expect(lcp, "LCP (ms)").toBeLessThan(1500);
-  expect(cls, "CLS").toBe(0);
+  console.log(
+    `Demos ${pending ? "loading" : "ready"}: LCP ${lcp} ms, CLS ${cls}, project press ${press} ms`,
+  );
+  await expect(page.locator('[data-win="instacad"]')).toBeInViewport({
+    ratio: 0.99,
+  });
+  if (pending) {
+    await expect.poll(() => pending.has("instacad")).toBe(true);
+    await expect(
+      page.locator('[data-win="instacad"] .demo-state'),
+    ).toBeVisible();
+    await expect(page.locator(".demo-ready")).toHaveCount(0);
+  } else {
+    expect(lcp, "LCP (ms)").toBeLessThan(1500);
+    expect(cls, "CLS").toBe(0);
+  }
   expect(press, "Project press to next paint (ms)").toBeLessThan(100);
-});
+}

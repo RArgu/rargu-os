@@ -76,6 +76,11 @@ test("R7.a, R7.b a 64-move drag reads no layout and adds at most five layouts", 
   isMobile,
 }) => {
   test.skip(browserName !== "chromium" || isMobile, "Chromium desktop CDP");
+  // 018: hold the demo chunks, so the layout budget measures the sheet's drag, not demo ticks.
+  await page.route(
+    "**/assets/{castlewars,pentimento,instacad,crawler,insider}-*",
+    () => {},
+  );
   const start = await position(page, 1);
   const session = await page.context().newCDPSession(page);
   await session.send("Performance.enable");

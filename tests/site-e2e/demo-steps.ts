@@ -2,16 +2,45 @@ import type { Locator, Page } from "@playwright/test";
 import { expect } from "../e2e/helpers";
 import { countReads } from "./layout-reads";
 
-export async function openDemo(
+export const demoButtons = {
+  castlewars: '[data-anim="walk"]',
+  pentimento: ".pent-demo button",
+  crawler: ".bar .cr-pause",
+  insider: ".bar .ins-replay",
+  instacad: ".ic-run",
+};
+
+export type DemoId = keyof typeof demoButtons;
+
+// Hold only the hashed demo scripts. The sheet and the styles still load normally.
+export async function holdDemoScripts(
   page: Page,
-  id: "pentimento" | "crawler" | "insider",
+  ids = Object.keys(demoButtons),
 ) {
+  const pending = new Set<string>();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  for (const id of ids) {
+    await page.route(`/assets/${id}-*.js`, async (route) => {
+      pending.add(id);
+      await gate;
+      await route.continue();
+    });
+  }
+  return { pending, release };
+}
+
+export async function openSheetWithClock(page: Page) {
   const start = Date.UTC(2026, 11, 14);
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start + 1000);
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/\bsheet\b/);
   await page.clock.runFor(16); // 018 R3: activation follows load.
+}
+
+export async function openDemo(page: Page, id: DemoId) {
+  await openSheetWithClock(page);
   const toggle = page.locator(".railtoggle");
   if (await toggle.isVisible()) await toggle.click();
   await page.locator(`[data-go="${id}"]`).click();
