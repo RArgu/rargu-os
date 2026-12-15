@@ -52,3 +52,53 @@
 | 12 | Rejected | The loader's signal aborts only when the sheet is torn down (page unload and tests); a pending mount there has no visible effect. |
 | 13 | Accepted | Registry as an array; drop the unused `ctx.stop` from `mount`. |
 | 14 | Accepted | `npm run site:e2e:all` runs in this T7 step; results in build-T7. |
+
+# Round 2 (last round)
+
+- Reviewer: Codex CLI, model gpt-6.2-sol, effort high, read-only sandbox, 2026-12-14. Range `b1a8b86..54a733c`.
+
+## Output (verbatim)
+
+**Verdict — Changes required.** Six accepted findings are closed and two are partly closed. Native browser behavior is **Unverified** in this review.
+
+## Accepted findings
+
+| # | Status | Evidence |
+|---|---|---|
+| 1 | **Closed** | **Observed.** The lead’s build reports no shared motion chunk. The build check rejects static imports from demo entries. `docs/specs/018-live-demos/build-T7-fixes.md:189`, `site/checks.ts:26`, `tests/unit/site/checks.test.ts:108` |
+| 2 | **Partly** | **Derived.** The new test covers Tab before and after the first draw. The fix requires `checkVisibility()`, which the Expand setup never checks. `site/src/expand.ts:18`, `site/src/expand.ts:35`, `tests/site-e2e/demos-frame.spec.ts:195` |
+| 4 | **Closed** | **Observed.** The still and live element share each description. The page writes both descriptions outside the templates. `site/build-page.ts:219`, `site/build-page.ts:243`, `site/build-page.ts:296` |
+| 7 | **Partly** | **Observed.** An in-memory `node --input-type=module -` probe passed `checkFrames` with a valid checksum and illegal PNG filter byte `5`. The check validates the inflated length only. Validate the expected PNG format and each row’s filter byte. `site/generate-castlewars.ts:106` |
+| 8 | **Closed** | **Observed.** Pentimento no longer writes `scrollTop`. CSS keeps the newest line in view, and the layout counter checks both scroll setters. `site/src/demos/pentimento.ts:83`, `site/src/demos/pentimento.css:67`, `tests/site-e2e/layout-reads.ts:16` |
+| 10 | **Closed** | **Observed.** A failed sprite rejects mount. The frame keeps the still and offers Retry. The test checks the still, both fresh URLs and all six decodes. `site/src/demos/castlewars.ts:149`, `site/src/demos/index.ts:79`, `tests/site-e2e/castlewars.spec.ts:446` |
+| 11 | **Closed** | **Derived.** The test proves the moved window fits and its center clears the map. It also proves Run would cross the map without a camera move. `tests/site-e2e/demos-frame.spec.ts:499`, `site/src/windows.ts:117` |
+| 13 | **Closed** | **Observed.** The loader uses an array of update functions and calls `mount(area)` without `ctx.stop`. `site/src/demos/index.ts:5`, `site/src/demos/index.ts:79`, `site/src/demos/index.ts:122` |
+
+## Rejected findings
+
+- **5 — Partly holds. Derived.** R3 supports keeping the still and offering Retry after poster decode fails. R1 still calls for parity. The old Run path can play a healthy recording with a failed poster. `docs/specs/018-live-demos/spec.md:79`, `site/src/demos/instacad.ts:166`, `src/sheet/demos/instacad.ts:93`
+- **6 — Does not hold. Derived.** R5 says the button must also stay inactive after a mouse press and move. Expand bypasses both movement tracking and click cancellation. `docs/specs/018-live-demos/spec.md:83`, `site/src/gestures.ts:71`, `site/src/gestures.ts:204`
+- **12 — Holds for the current site. Derived.** The only abort call is in the synchronous startup error handler. The demo loader starts from a later load timer. The lead’s page-unload explanation does not match the code. `site/src/main.ts:264`, `site/src/demos/index.ts:147`
+
+## New findings
+
+1. **Medium · Observed — Tab breaks if popovers work but `checkVisibility()` is absent.** An in-memory Node probe opened the dialog, canceled Tab and threw `el.checkVisibility is not a function`. **Fix.** Keep the layout-box check and use computed `visibility` to exclude hidden controls. `site/src/expand.ts:18`, `site/src/expand.ts:145`
+2. **Medium · Derived — A broken shipped WebM can skip its own fallback test.** The probe uses the shipped file and treats decode errors or five seconds without progress as reasons to skip. An HTTP 200 only proves the file was served. **Fix.** Probe decoder support with an independent known-good VP9 clip. Require the shipped file to play when the probe succeeds. `tests/site-e2e/instacad.spec.ts:369`, `tests/site-e2e/instacad.spec.ts:384`, `tests/site-e2e/instacad.spec.ts:426`
+3. **Low · Derived — Castle Wars Retry loses choices made during loading.** A visitor can choose Walk or Pause before a sprite fails. Retry replaces the controls and starts from Idle with Pause cleared. The old Retry kept both settings. **Fix.** Keep the animation and pause settings on the window across attempts. `site/src/demos/index.ts:87`, `site/src/demos/castlewars.ts:125`, `site/src/demos/castlewars.ts:148`, `src/sheet/demos/castlewars.ts:185`
+4. **Low · Observed — WebKit skips the request assertion when the expected request is absent.** The earlier playback and source checks can still fail. Missing request telemetry itself triggers the skip. **Fix.** Check requests at the preview server so the assertion can distinguish a missing request from missing Playwright telemetry. `tests/site-e2e/instacad.spec.ts:179`, `tests/site-e2e/instacad.spec.ts:201`
+5. **Low · Derived — The Restore tests can miss a lost window box before `toggle`.** The restore helper waits for `popover` removal, and the icon test waits for an animation frame. The live-state guard protects a reopened popover, but neither test forces a reopen before the close event. **Fix.** In one page task, Restore, check the closed window’s box and focus with `popover` still present, then reopen. Check that the queued event leaves it open. `site/src/expand.ts:88`, `site/src/site.css:221`, `tests/site-e2e/expand.spec.ts:56`, `tests/site-e2e/icons.spec.ts:51`
+## Dispositions (lead)
+
+| Item | Disposition | Reason and result (observed unless marked) |
+|---|---|---|
+| Finding 2 and new 1, `checkVisibility` | Accepted, fixed | `expand.ts` now uses the layout box and computed `visibility`. |
+| Finding 7, row filter | Accepted, fixed | `generate-castlewars.ts` rejects a row filter above 4; unit case "filter". |
+| Rejected 5, poster | Stays rejected | R3 asks for the still and Retry after a failed load. This differs from today, where Run works without a poster. Reported to the owner at the preview. |
+| Rejected 6, expanded drag | **Round 1 rejection was wrong.** Accepted, fixed | Measured with a 40 px drag inside Pentimento's Run in an expanded window: today's site 0 clicks, new site 1. `gestures.ts` now cancels that click. The test in `expand.spec.ts` fails on the old code in Chromium, Firefox and WebKit and passes now. |
+| Rejected 12, abort | Stays rejected, reason corrected | The signal aborts only in the startup error handler (`main.ts:264`), before any demo load starts. The round 1 reason (page unload) was wrong. |
+| New 2, WebM probe | Rejected | Chromium and Firefox run the same test on the shipped WebM with no skip, so a broken file fails there. |
+| New 3, choices lost on Retry | Rejected, reported | After a failed sprite, Retry starts again at Idle. Rare, and the visitor can choose again. A small difference from today; reported to the owner at the preview. |
+| New 4, WebKit request skip | Rejected | Chromium and Firefox assert the request. |
+| New 5, Restore gap | Accepted | New test in `expand.spec.ts`: after Restore and before the close event the window keeps its box and focus, and a reopen in that gap stays open. Passes in all browsers. |
+
+The fixes after round 2 have no further Codex review (two rounds at most). The lead's tests above cover them.

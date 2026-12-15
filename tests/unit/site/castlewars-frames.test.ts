@@ -122,14 +122,20 @@ it("018 R2 rejects a corrupt PNG chunk", async () => {
   );
 });
 
-it.each(["corrupt", "short"])(
+it.each(["corrupt", "short", "filter"])(
   "018 R2 rejects %s pixels with a valid chunk checksum",
   async (kind) => {
     const image = readFileSync(png);
     const idat = image.indexOf("IDAT");
     const end = idat + 4 + image.readUInt32BE(idat - 4);
+    const rows = Buffer.alloc(
+      (image.readUInt32BE(16) + 1) * image.readUInt32BE(20),
+    );
+    rows[0] = 5; // PNG defines row filters 0 to 4.
     const data =
-      kind === "short" ? deflateSync(Buffer.alloc(1)) : Buffer.alloc(1);
+      kind === "corrupt"
+        ? Buffer.alloc(1)
+        : deflateSync(kind === "short" ? Buffer.alloc(1) : rows);
     const chunk = Buffer.concat([
       image.subarray(idat - 4, idat + 4),
       data,

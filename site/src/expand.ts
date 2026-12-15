@@ -15,7 +15,8 @@ function stops(root: ParentNode): HTMLElement[] {
       el.tabIndex < 0 ||
       el.matches(":disabled") ||
       el.closest("[inert]") ||
-      !el.checkVisibility({ visibilityProperty: true })
+      !el.getClientRects().length ||
+      getComputedStyle(el).visibility === "hidden"
     )
       return [];
     if (el instanceof HTMLIFrameElement && el.contentDocument)

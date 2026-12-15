@@ -196,3 +196,21 @@ Hindsight: A WebM container check can pass on a machine with no VP9 decoder.
 
 Two WebKit tests skip on this PC: the media request check (Playwright reports no media request) and the WebM
 fallback (no VP9 decoder in this Windows WebKit). Chromium and Firefox run both. **Unverified:** real Safari.
+
+## Lead fixes after Codex round 2 (Claude, 2026-12-14)
+
+Changes: `site/src/expand.ts` (visibility check), `site/src/gestures.ts` (expanded demo buttons ignore a mouse press that
+moves), `site/generate-castlewars.ts` (row filter), tests in `expand.spec.ts` and `castlewars-frames.test.ts`.
+
+`castlewars.spec.ts` "a late stylesheet and a held PNG" timed out in WebKit at the `load` event in one full run and
+in 2 of 20 repeats. **Inferred:** WebKit can wait for the still that the test held until after `load`. The test now
+holds that still only in Chromium and Firefox. WebKit then passed 60 of 60.
+
+| Check (observed) | Result |
+|---|---|
+| `npm run lint` | Pass |
+| `npx vitest run` | Whole repo passes, see build-T7 |
+| Fixture `site:build` | Static JS and CSS 12,965 bytes gzip |
+| Pre-input JS and CSS in the browser | 21,605 bytes at 1280 × 800; 19,503 at 390 × 844 (limit 27 KiB) |
+| `npm run site:e2e:all`, final tree | 947 passed, 232 skipped (tests for another browser or screen, and the two WebKit media skips), 0 failed |
+| `git diff --stat origin/main -- src scripts` | Empty: live site code unchanged |

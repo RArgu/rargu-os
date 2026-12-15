@@ -367,6 +367,7 @@ test.describe("without JavaScript", () => {
 // 005 late stylesheet, line 444. Under 018 the page finishes loading before any demo request.
 test("018 R3.a a late stylesheet and a held PNG leave the start view usable", async ({
   page,
+  browserName,
 }) => {
   let releaseCss!: () => void;
   let releaseImage!: () => void;
@@ -377,7 +378,10 @@ test("018 R3.a a late stylesheet and a held PNG leave the start view usable", as
     await route.continue();
   });
   // At 761 px the window starts offscreen and the lazy still can arrive after the demo.
-  for (const path of [knight, "**/stills/castlewars*.jpg"])
+  // WebKit can make the load event wait for that still, so holding it there blocks this test.
+  const held =
+    browserName === "webkit" ? [knight] : [knight, "**/stills/castlewars*.jpg"];
+  for (const path of held)
     await page.route(path, async (route) => {
       await image;
       await route.continue();

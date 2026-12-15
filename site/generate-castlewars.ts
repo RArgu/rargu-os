@@ -111,6 +111,8 @@ function readUnit(site: string, unit: string) {
           maxOutputLength: size,
         });
         if (rows.length !== size) throw new Error("Wrong scanline length");
+        for (let row = 0; row < size; row += width + 1)
+          if (rows[row] > 4) throw new Error("Unknown row filter");
       } catch (cause) {
         throw new Error(`${image}: invalid PNG pixels`, { cause });
       }
