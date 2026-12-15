@@ -22,7 +22,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
     the pre-input size stays at most 27 KiB
   - Files: `site/src/apps.ts`, `site/src/messages.ts`, `site/src/demos/index.ts`, `site/src/main.ts`,
     `site/build-page.ts`, `site/src/site.css`, `tests/site-e2e/apps-frame.spec.ts`
-- [ ] **T3** Pointer, keyboard, phone, Expand (R8, R9, R10, R11)
+- [x] **T3** Pointer, keyboard, phone, Expand (R8, R9, R10, R11)
   - Acceptance: R8.a (without Paint), R8.b, R9.a, R10.a, R11.a with Notes and a test app
   - Files: `site/src/live.ts`, `site/src/expand.ts`, `site/src/gestures.ts`, `site/src/apps.ts`, `site/apps/host/*`,
     `tests/site-e2e/apps-input.spec.ts`

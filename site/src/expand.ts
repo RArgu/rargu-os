@@ -5,24 +5,19 @@ declare class CloseWatcher extends EventTarget {
   destroy(): void;
 }
 
-// R14.e: include the controls of a same-origin live area in the dialog's order.
-function stops(root: ParentNode): HTMLElement[] {
+// R14.e: cycle the sheet controls when there is no active frame.
+export function stops(root: ParentNode): HTMLElement[] {
   const controls = root.querySelectorAll<HTMLElement>(
-    "button, a[href], input, select, textarea, iframe, [tabindex], [contenteditable]",
+    "button, a[href], input, select, textarea, [tabindex], [contenteditable]",
   );
-  return [...controls].flatMap((el) => {
-    if (
-      el.tabIndex < 0 ||
-      el.matches(":disabled") ||
-      el.closest("[inert]") ||
-      !el.getClientRects().length ||
-      getComputedStyle(el).visibility === "hidden"
-    )
-      return [];
-    if (el instanceof HTMLIFrameElement && el.contentDocument)
-      return stops(el.contentDocument);
-    return [el];
-  });
+  return [...controls].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled") &&
+      !el.closest("[inert]") &&
+      el.getClientRects().length &&
+      getComputedStyle(el).visibility !== "hidden",
+  );
 }
 
 export function expand(
@@ -135,14 +130,13 @@ export function expand(
         watcher?.addEventListener("close", restore);
         const key = (e: KeyboardEvent) => {
           if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-          if (
-            e.key === "Escape" &&
-            (!watcher || e.currentTarget !== document)
-          ) {
+          if (e.key === "Escape" && !watcher) {
             e.preventDefault();
             restore?.();
           }
-          if (e.key !== "Tab") return;
+          // R11: native Tab crosses the frame. All sheet peers stay inert.
+          if (e.key !== "Tab" || el.querySelector("iframe:not([inert])"))
+            return;
           e.preventDefault();
           const all = stops(el);
           const i = all.indexOf(e.target as HTMLElement);
@@ -154,13 +148,10 @@ export function expand(
           all[next]?.focus();
         };
         document.addEventListener("keydown", key, { signal: keys.signal });
-        for (const frame of el.querySelectorAll("iframe"))
-          frame.contentDocument?.addEventListener("keydown", key, {
-            signal: keys.signal,
-          });
         change(el, () => show(true));
       },
       { signal },
     );
   }
+  return () => restore?.();
 }

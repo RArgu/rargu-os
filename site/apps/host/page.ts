@@ -9,6 +9,7 @@ import type {
 } from "./os";
 import { childWindow, dialogs } from "./dialogs";
 import { files } from "./files";
+import { input } from "./input";
 import { menuBar } from "./menubar";
 import { h } from "../ui/dom";
 import { errorMessage } from "../lib/open";
@@ -110,6 +111,7 @@ export async function start(
       });
     });
     if (embedded) {
+      input(post, signal);
       window.addEventListener(
         "message",
         ({ source, origin, data }: MessageEvent<SheetMessage>) => {
@@ -155,7 +157,8 @@ export async function start(
         createWindow,
         notify: (message) => console.info(`[${app.id}]`, message),
         leave() {
-          if (document.activeElement instanceof HTMLElement)
+          if (embedded) post({ type: "leave" });
+          else if (document.activeElement instanceof HTMLElement)
             document.activeElement.blur();
         },
       },

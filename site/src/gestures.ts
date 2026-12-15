@@ -29,7 +29,8 @@ const point = (e: Pick<MouseEvent, "clientX" | "clientY">) => ({
 
 export const tapLimit = 15;
 // 018 R5: Pause and Replay are demo buttons in the bar.
-const demoButton = ".demo-area button, .cr-pause, .ins-replay";
+const demoButton =
+  ".demo-area button:not(.cover, .start), .cr-pause, .ins-replay";
 
 // R13.g: both limits are exclusive.
 export function isTap(distance: number, duration: number) {
@@ -102,7 +103,7 @@ export function gestures(
       if (e.pointerType === "mouse" && win && !drag && !control) return;
       // R9, R13: preserve native clicks and bar double-clicks under capture.
       owner = control ?? bar ?? vp;
-      pending = !!control || (!win && !!live?.active);
+      pending = !!control || (!win && !!live.active);
     } else if (e.pointerType !== "touch" || samples[0].pointerType !== "touch")
       return;
 
@@ -123,7 +124,6 @@ export function gestures(
       e.preventDefault();
       vp.focus({ preventScroll: true });
     }
-    vp.classList.add("panning");
     samples.push(e);
   }
 
@@ -158,7 +158,6 @@ export function gestures(
     pending = false;
     pinch = safari = undefined;
     samples.length = 0;
-    vp.classList.remove("panning");
     sheet.release(vp);
     for (const [id, { owner }] of fingers)
       if (owner.hasPointerCapture(id)) owner.releasePointerCapture(id);
@@ -173,7 +172,7 @@ export function gestures(
       const duration =
         e.pointerType === "mouse" ? 0 : e.timeStamp - samples[0].timeStamp;
       if (isTap(distanceFrom(start, e), duration)) {
-        if (start.owner === vp) live?.leave();
+        if (start.owner === vp) live.leave();
       } else {
         cancelClick = true;
         move(e);
@@ -245,7 +244,6 @@ export function gestures(
       e.preventDefault();
       if (fingers.size) return;
       sheet.press(vp);
-      vp.classList.add("panning");
       safari = { camera: sheet.camera, center: point(e as Gesture) };
     },
     options,

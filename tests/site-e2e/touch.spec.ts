@@ -56,6 +56,10 @@ test.beforeEach(async ({ page, isMobile }) => {
       frame.srcdoc = `<style>html{touch-action:none}</style>
         <body data-events="0" data-down="0"><script>
           const counts = document.body.dataset;
+          // 019 R11: the frame reports an unused Escape itself.
+          addEventListener("keydown", e => {
+            if (e.key === "Escape") parent.postMessage({ type: "leave" }, parent.location.origin);
+          });
           for (const type of ["pointerdown","pointermove","pointerup","pointercancel"])
             addEventListener(type, () => {
               counts.events++;

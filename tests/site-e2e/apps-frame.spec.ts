@@ -5,7 +5,7 @@ import { expect, test } from "../e2e/helpers";
 
 const win = (page: Page, id = "notes") => page.locator(`[data-win="${id}"]`);
 const start = (page: Page) =>
-  win(page).getByRole("button", { name: "Start Notes" });
+  win(page).getByRole("button", { name: /^(Tap to )?start Notes$/i });
 const frame = (page: Page) => win(page).locator("iframe");
 const notes = (page: Page) => frame(page).contentFrame();
 const editor = (page: Page) => notes(page).locator("textarea");
@@ -52,6 +52,9 @@ test("019 R3.a,c pan over all four stills and visit CastleSiege without any app 
   const requests: string[] = [];
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
   await open(page);
+  const touch = await page.evaluate(
+    () => matchMedia("(pointer: coarse)").matches,
+  );
   await expect(page.locator("iframe")).toHaveCount(0);
   for (const id of ["castlesiege", "paint", "music", "notes"]) {
     const target = win(page, id);
@@ -66,13 +69,14 @@ test("019 R3.a,c pan over all four stills and visit CastleSiege without any app 
       await new Promise(requestAnimationFrame);
     });
     await expect(target).toBeInViewport();
-    await expect(target.getByRole("button", { name: /^Start / })).toHaveCount(
-      appEntries.includes(id) ? 1 : 0,
-    );
+    await expect(
+      target.getByRole("button", { name: /^(Tap to )?start /i }),
+    ).toHaveCount(appEntries.includes(id) ? 1 : 0);
     await expect(page.locator("iframe")).toHaveCount(0);
   }
-  await expect(start(page)).toHaveText("Start");
-  await still(page).click({ position: { x: 40, y: 40 } });
+  await expect(start(page)).toHaveText(touch ? "Tap to start" : "Start");
+  // 019 R9.a makes the whole picture Start on a touch screen.
+  if (!touch) await still(page).click({ position: { x: 40, y: 40 } });
   await expect(win(page, "castlesiege")).not.toBeInViewport();
   await navigate(page, "castlesiege");
   await expect(win(page, "castlesiege")).toBeFocused();

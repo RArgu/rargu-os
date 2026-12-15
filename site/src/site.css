@@ -143,7 +143,8 @@ html.sheet,
   cursor: grabbing;
 }
 /* R13: a captured contact must stay on the sheet across an iframe. */
-#vp.panning iframe {
+#vp.panning iframe,
+#vp:has(iframe.pressed) iframe:not(.pressed) {
   pointer-events: none;
 }
 /* R13: the cover spans only the live area. Links and bar buttons stay usable. */
@@ -172,6 +173,7 @@ html.sheet,
   outline-offset: -6px;
 }
 .active .cover,
+[data-app]:not(.demo-ready) .cover,
 .sheet-win:not(.active) .done {
   display: none;
 }
@@ -345,7 +347,7 @@ html.sheet,
     padding-inline: 12px;
     font-size: 20px;
   }
-  .sheet .sheet-win:not(.active) [data-live] iframe {
+  .sheet .sheet-win:not(.active) :is([data-live], [data-app]) iframe {
     pointer-events: none;
   }
 }
@@ -487,6 +489,23 @@ html.sheet,
 }
 .app-state a {
   max-width: 100%;
+}
+/* The full still starts the app. Keep a saved download above the hit area. */
+.app-state:has(.start:not([hidden])) {
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+}
+.app-state .start::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.app-state .start ~ a {
+  position: relative;
+  background: var(--win-bg);
 }
 .demo-ready .app-state,
 .app-state span:empty {

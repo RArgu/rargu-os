@@ -1,3 +1,4 @@
+import type { liveAreas } from "./live.ts";
 import { appMessage, type SheetMessage } from "./messages.ts";
 import type { visibility } from "./visibility.ts";
 import type { Win } from "./windows.ts";
@@ -5,6 +6,7 @@ import type { Win } from "./windows.ts";
 export function apps(
   boxes: Win[],
   view: ReturnType<typeof visibility>,
+  live: ReturnType<typeof liveAreas>,
   signal: AbortSignal,
 ) {
   let pending: Win | undefined;
@@ -49,6 +51,7 @@ export function apps(
 
     const reset = (failed = false) => {
       clearTimeout(timer);
+      live.leave(win);
       frame?.remove();
       frame = undefined;
       ready = false;
@@ -57,8 +60,16 @@ export function apps(
       title.textContent = original;
       area.classList.remove("demo-ready");
       message.textContent = failed ? `Couldn’t load ${name}.` : "";
-      action.textContent = failed ? "Try again" : "Start";
-      action.setAttribute("aria-label", failed ? "Try again" : `Start ${name}`);
+      action.classList.toggle("start", !failed && live.touch);
+      action.textContent = failed
+        ? "Try again"
+        : live.touch
+          ? "Tap to start"
+          : "Start";
+      action.setAttribute(
+        "aria-label",
+        failed ? "Try again" : `${action.textContent} ${name}`,
+      );
       action.hidden = false;
       win.controls.clear();
     };
@@ -69,15 +80,17 @@ export function apps(
       reset(true);
       if (pending === win) action.focus({ preventScroll: true });
     };
-    const start = () => {
+    const start = (fit = false) => {
+      if (document.activeElement === action) el.focus({ preventScroll: true });
+      live.activate(win, fit);
+      if (ready) return focus();
+      pending = win;
       if (frame) return;
       if (link) {
         URL.revokeObjectURL(link.href);
         link.remove();
         link = undefined;
       }
-      if (document.activeElement === action) el.focus({ preventScroll: true });
-      pending = win;
       action.hidden = true;
       message.textContent = "Loading…";
       win.controls.clear();
@@ -98,17 +111,15 @@ export function apps(
       timer = window.setTimeout(fail, 15_000);
       area.append(page);
     };
-    action.addEventListener("click", start, { signal });
+    action.addEventListener(
+      "click",
+      (e) => {
+        if (!frame) start(!!e.detail && e.pointerType !== "mouse");
+      },
+      { signal },
+    );
     if (win.tool)
-      win.button.addEventListener(
-        "click",
-        () => {
-          if (ready) focus();
-          else if (frame) pending = win;
-          else start();
-        },
-        { signal },
-      );
+      win.button.addEventListener("click", () => start(), { signal });
 
     window.addEventListener(
       "message",
@@ -124,12 +135,12 @@ export function apps(
             clearTimeout(timer);
             ready = true;
             area.classList.add("demo-ready");
-            frame.inert = false;
+            frame.inert = live.touch && live.active !== win;
             win.controls.clear();
             // Quick tools can change the camera before the next animation frame.
             view.updates.set(win, show);
             view.check();
-            if (pending === win) focus();
+            if (pending === win && !frame.inert) focus();
             break;
           case "failed":
             fail();

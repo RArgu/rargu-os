@@ -211,9 +211,12 @@ function start(signal: AbortSignal) {
     press(target) {
       sheet.stop();
       pressed.add(target);
+      vp.classList.add("panning");
     },
     release(target) {
-      if (pressed.delete(target) && camera.z !== builtZ) schedule();
+      if (!pressed.delete(target)) return;
+      if (!pressed.size) vp.classList.remove("panning");
+      if (camera.z !== builtZ) schedule();
     },
     stop() {
       motion = undefined;
@@ -231,7 +234,8 @@ function start(signal: AbortSignal) {
   const wins = windows(boxes, sheet, signal);
   const visible = visibility(boxes, sheet, signal);
   demos(boxes, visible, signal);
-  const live = liveAreas(boxes, sheet, signal);
+  const restore = expand(boxes, sheet, stopInput, reduce, signal, wins.reveal);
+  const live = liveAreas(boxes, sheet, wins, restore, signal);
   const cancel = gestures(vp, sheet, wins, live, signal);
   const map = minimap(mini, boxes, sheet, refresh, signal);
   function stopInput() {
@@ -239,7 +243,6 @@ function start(signal: AbortSignal) {
     map.release();
     sheet.stop();
   }
-  expand(boxes, sheet, stopInput, reduce, signal, wins.reveal);
   const mark = panel(
     card,
     boxes,
@@ -256,7 +259,7 @@ function start(signal: AbortSignal) {
     signal,
   );
   // The panel moves the camera and focuses the window before Quick tools start.
-  const cancelFocus = apps(boxes, visible, signal);
+  const cancelFocus = apps(boxes, visible, live, signal);
   render(performance.now());
   world.style.willChange = "transform";
 }

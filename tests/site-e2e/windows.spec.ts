@@ -372,13 +372,15 @@ test("R9.f the phone start view has 24 CSS px targets on all nine bars", async (
   isMobile,
 }) => {
   test.skip(!isMobile, "Touch profiles");
-  const targets = await page.locator(".bar, .bar button").evaluateAll((nodes) =>
-    nodes.map((el) => {
-      const { width, height } = el.getBoundingClientRect();
-      const css = getComputedStyle(el);
-      return { width, height, sheetHeight: parseFloat(css.height) };
-    }),
-  );
+  const targets = await page
+    .locator(".bar, .bar button:visible")
+    .evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const { width, height } = el.getBoundingClientRect();
+        const css = getComputedStyle(el);
+        return { width, height, sheetHeight: parseFloat(css.height) };
+      }),
+    );
   expect(targets.length).toBeGreaterThanOrEqual(18);
   for (const target of targets) {
     expect(target.sheetHeight).toBeCloseTo(44, 1);
