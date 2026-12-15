@@ -1,0 +1,37 @@
+@import "./demos.css";
+
+.bar .cr-pause {
+  font-size: 13px;
+}
+.crawl-demo {
+  padding: 12px;
+  min-width: 0;
+}
+.crawl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.crawl .col {
+  border: 2px solid var(--outline);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.crawl .col ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 6px;
+  height: 178px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.crawl-demo .note {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+[data-win="crawler"] .wfoot {
+  flex: none;
+}

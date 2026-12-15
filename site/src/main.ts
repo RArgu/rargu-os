@@ -7,13 +7,14 @@ import {
   type Camera,
   type Point,
 } from "./camera";
+import { demos } from "./demos";
 import { initMail } from "./email";
 import { expand } from "./expand";
 import { gestures, type Sheet } from "./gestures";
 import { liveAreas } from "./live";
 import { minimap } from "./minimap";
 import { panel } from "./panel";
-import { windowBoxes, windows } from "./windows";
+import { windowBoxes, windows, type Win } from "./windows";
 
 const vp = document.getElementById("vp")!;
 const world = document.getElementById("world")!;
@@ -106,6 +107,7 @@ function start(signal: AbortSignal) {
     const moved = wins.render(now);
     const { x, y, z } = camera;
     const changed = painted?.x !== x || painted.y !== y || painted.z !== z;
+    if (changed || moved) checkDemos?.();
     if (changed || moved || refreshMap) {
       map.draw();
       mark();
@@ -154,25 +156,29 @@ function start(signal: AbortSignal) {
     schedule();
   }
 
+  // R7, R2-2: cache control boxes in sheet pixels for keyboard moves.
+  function cacheControls({ el, controls, w }: Win) {
+    controls.clear();
+    if (el.hasAttribute("aria-modal")) return;
+    const outer = el.getBoundingClientRect();
+    const scale = w / outer.width;
+    for (const control of el.querySelectorAll("button, a, [tabindex]")) {
+      const r = control.getBoundingClientRect();
+      controls.set(control, {
+        x: (r.x - outer.x) * scale,
+        y: (r.y - outer.y) * scale,
+        w: r.width * scale,
+        h: r.height * scale,
+      });
+    }
+  }
+
   function resize() {
     const previous = view;
     view = measure();
-    // R7, R2-2: cache control boxes in sheet pixels for keyboard moves.
-    for (const { el, controls, w } of boxes) {
-      if (el.hasAttribute("popover")) continue;
-      const outer = el.getBoundingClientRect();
-      const scale = w / outer.width;
-      for (const control of el.querySelectorAll("button, a")) {
-        const r = control.getBoundingClientRect();
-        controls.set(control, {
-          x: (r.x - outer.x) * scale,
-          y: (r.y - outer.y) * scale,
-          w: r.width * scale,
-          h: r.height * scale,
-        });
-      }
-    }
+    for (const win of boxes) cacheControls(win);
     if (atStart) camera = view.start;
+    checkDemos?.();
     if (
       view.w !== previous.w ||
       view.h !== previous.h ||
@@ -220,6 +226,13 @@ function start(signal: AbortSignal) {
     },
   };
   const wins = windows(boxes, sheet, signal);
+  const checkDemos = demos(
+    boxes,
+    sheet,
+    // 018 R9, 017 R7: new demo controls are measured on demand by windows.ts.
+    (win) => win.controls.clear(),
+    signal,
+  );
   const live = liveAreas(boxes, sheet, signal);
   const cancel = gestures(vp, sheet, wins, live, signal);
   const map = minimap(mini, boxes, sheet, refresh, signal);

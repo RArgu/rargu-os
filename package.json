@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "site:page": "node site/build-page.ts",
     "site:dev": "npm run site:page && vite -c site/vite.config.ts",
-    "site:build": "npm run site:page && tsc --noEmit && vite build -c site/vite.config.ts && node site/checks.ts",
+    "site:build": "node site/generate-castlewars.ts --check && npm run site:page && tsc --noEmit && vite build -c site/vite.config.ts && node site/checks.ts",
     "site:preview": "vite preview -c site/vite.config.ts --port 4174 --strictPort",
     "site:e2e": "playwright test -c playwright.site.config.ts --project=chromium-*",
     "site:e2e:all": "playwright test -c playwright.site.config.ts",

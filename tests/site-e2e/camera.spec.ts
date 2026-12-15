@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../e2e/helpers";
+import { countReads } from "./layout-reads";
 
 const frame = (page: Page) =>
   page.evaluate(
@@ -343,15 +344,16 @@ test("R6.f focus in a window cannot scroll the sheet or document", async ({
   page,
 }) => {
   await openSheet(page);
+  await expect(
+    page.locator('[data-win="castlewars"] .demo-ready'),
+  ).toBeAttached();
   await wheel(page, { deltaX: -20000, deltaY: -20000 });
   const before = await camera(page);
-  const checked = await page.evaluate(async () => {
+  const controls = page.locator("[data-win] :is(a, button):visible");
+  const checked = await controls.evaluateAll(async (targets) => {
     const vp = document.getElementById("vp")!;
     const doc = document.scrollingElement!;
-    const controls = document.querySelectorAll<HTMLElement>(
-      "[data-win] :is(a, button)",
-    );
-    for (const control of controls) {
+    for (const control of targets) {
       control.focus();
       await new Promise(requestAnimationFrame);
       if (
@@ -363,58 +365,12 @@ test("R6.f focus in a window cannot scroll the sheet or document", async ({
       )
         throw new Error(`Focus or scroll failed at ${control.outerHTML}`);
     }
-    return controls.length;
+    return targets.length;
   });
   expect(checked).toBeGreaterThanOrEqual(9);
   // R17: focus moves the camera while both native scroll positions stay zero.
   expect(await camera(page)).not.toEqual(before);
 });
-
-// R7.a: count in the page. Keep Playwright locator measurements outside the interval.
-async function countReads(page: Page) {
-  return page.evaluateHandle(() => {
-    const reads: string[] = [];
-    for (const proto of [
-      Element.prototype,
-      HTMLElement.prototype,
-      Range.prototype,
-      window,
-    ]) {
-      for (const [name, descriptor] of Object.entries(
-        Object.getOwnPropertyDescriptors(proto),
-      )) {
-        const { get, value } = descriptor;
-        if (get && /^(offset|client|scroll)/.test(name)) {
-          Object.defineProperty(proto, name, {
-            ...descriptor,
-            get() {
-              reads.push(name);
-              return get.call(this);
-            },
-          });
-        }
-        if (name === "getBoundingClientRect" || name === "getClientRects") {
-          Object.defineProperty(proto, name, {
-            ...descriptor,
-            value() {
-              reads.push(name);
-              return value.call(this);
-            },
-          });
-        }
-      }
-    }
-    const el = document.body;
-    el.getClientRects();
-    el.getBoundingClientRect();
-    void el.offsetWidth;
-    void el.clientWidth;
-    void el.scrollTop;
-    if (reads.length < 5) throw new Error("Incomplete layout counters");
-    reads.length = 0;
-    return reads;
-  });
-}
 
 async function touchAt(page: Page, y: number) {
   const session = await page.context().newCDPSession(page);

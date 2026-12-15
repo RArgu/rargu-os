@@ -11,10 +11,11 @@ const chromium = [
   "chromium-360",
 ];
 const speed = "speed.spec.ts";
+const perf = "demos-perf.spec.ts";
 
 export default defineConfig({
   testDir: join("tests", "site-e2e"),
-  testIgnore: speed,
+  testIgnore: [speed, perf],
   reporter: "list",
   use: { baseURL },
   webServer: {
@@ -43,6 +44,14 @@ export default defineConfig({
       testMatch: speed,
       testIgnore: [],
       dependencies: chromium,
+      use: { ...phone, viewport: { width: 390, height: 844 } },
+    },
+    // 018 Go/no-go 3: the throttled pan runs alone, after the speed test.
+    {
+      name: "chromium-perf",
+      testMatch: perf,
+      testIgnore: [],
+      dependencies: ["chromium-speed"],
       use: { ...phone, viewport: { width: 390, height: 844 } },
     },
     { name: "firefox", use: { browserName: "firefox", viewport: desktop } },

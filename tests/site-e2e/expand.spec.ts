@@ -507,8 +507,8 @@ test("R14.e Restore reveals a moved window after the start camera resizes", asyn
   await button.click();
   await expect(win).toHaveAttribute("role", "dialog");
   await page.setViewportSize({ width: 390, height: 844 });
-  await frame(page);
-  await frame(page);
+  // The test clock can run frames before the native resize reaches the sheet.
+  await expect(win).toHaveCSS("width", "390px");
   expect((await sheetState(page)).camera).not.toBe(start.camera);
   await page.keyboard.press("Escape");
   await expect(win).toHaveAttribute("role", "region");
@@ -583,4 +583,71 @@ test("R15.b reduced motion ends either transition by the next frame", async ({
     if (open) await fullView(page);
     else await restored(page, before);
   }
+});
+
+test("018 T7 Restore keeps the window box before the close event, and a reopen in that gap stays open", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const win = await openSheet(page);
+  const before = await sheetState(page);
+  const button = win.locator(".expand");
+  await button.click();
+  await expect(win).toHaveAttribute("role", "dialog");
+  const gap = await win.evaluate((el) => {
+    const button = el.querySelector<HTMLElement>(".expand")!;
+    button.click();
+    const { x, y, width, height } = el.getBoundingClientRect();
+    const closed = {
+      popover: el.hasAttribute("popover"),
+      open: el.matches(":popover-open"),
+      focused: document.activeElement === button,
+      box: { x, y, width, height },
+    };
+    const reopened = new Promise<void>((resolve) =>
+      el.addEventListener("toggle", () => resolve(), { once: true }),
+    );
+    button.click();
+    return reopened.then(() => closed);
+  });
+  const { x, y, width, height } = before;
+  expect(gap).toEqual({
+    popover: true,
+    open: false,
+    focused: true,
+    box: { x, y, width, height },
+  });
+  await frame(page);
+  await expect(win).toHaveAttribute("role", "dialog");
+  expect(await win.evaluate((el) => el.matches(":popover-open"))).toBe(true);
+  await button.click();
+  await restored(page, before);
+});
+
+test("018 R5 a 40 px mouse move inside an expanded demo button does not press it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Mouse rule");
+  await page.goto("/");
+  await page.locator('button[data-go="pentimento"]').first().click();
+  const win = page.locator('[data-win="pentimento"]');
+  await expect(win.locator(".demo-ready")).toBeVisible();
+  await win.locator(".expand").click();
+  await expect(win).toHaveAttribute("role", "dialog");
+  await expect(win).not.toHaveClass(/\bresizing\b/);
+  const run = win.getByRole("button", { name: "Run the agent" });
+  const log = win.locator(".cmd");
+  await run.scrollIntoViewIfNeeded();
+  const box = (await run.boundingBox())!;
+  const y = box.y + box.height / 2;
+  expect(box.width).toBeGreaterThan(70);
+  await page.mouse.move(box.x + 15, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 55, y, { steps: 4 });
+  await page.mouse.up();
+  await page.waitForTimeout(700); // One 550 ms sketch line would show by now.
+  await expect(log).not.toContainText("detect-text");
+  await run.click();
+  await expect(log).toContainText("detect-text");
 });

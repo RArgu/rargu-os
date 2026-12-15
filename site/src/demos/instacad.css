@@ -1,0 +1,82 @@
+.ic-demo {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  min-width: 0;
+}
+.ic-stage {
+  /* 018 R1: the taller touch bar leaves less space above Run. */
+  min-height: 0;
+  position: relative;
+}
+.ic-stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--outline);
+  background: var(--paper-2);
+  object-fit: contain;
+}
+.ic-state {
+  position: absolute;
+  inset: 2px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--ink);
+  background: var(--paper-2);
+}
+.ic-state[hidden] {
+  display: none;
+}
+.ic-demo .tb {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+.ic-demo .tb button {
+  font-family: var(--font-display);
+  font-size: 15px;
+  border: 2px solid var(--outline);
+  background: var(--chrome);
+  color: var(--ink);
+  padding: 2px 9px 1px;
+  cursor: pointer;
+}
+.ic-demo .tb button[hidden] {
+  display: none;
+}
+/* 001 R19: rings stay ≥ 2 screen px at any zoom, as on Pentimento */
+.ic-demo .tb button:focus-visible {
+  outline-width: var(--ring, 2px);
+  outline-offset: 0;
+  outline-color: var(--ink);
+}
+.ic-cap {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+[data-win="instacad"] .wfoot {
+  flex: none;
+}
+/* 018 R6: the absolute demo body already fills the remaining space. */
+.sheet-win[aria-modal] .ic-demo {
+  overflow-y: auto;
+}
+.sheet-win[aria-modal] .ic-stage {
+  flex: 1 1 auto;
+  min-height: 80px;
+}
+.sheet-win[aria-modal] .ic-stage video {
+  height: 100%;
+  aspect-ratio: auto;
+}

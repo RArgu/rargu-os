@@ -1,0 +1,82 @@
+.cw {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 0;
+  min-width: 0;
+}
+/* 005 R5, 018 R3: the still includes a toolbar. Show the real buttons during decode. */
+.demo-area:has(> .cw) > .demo-state {
+  display: none;
+}
+.demo-area:not(.demo-ready):has(> .cw) > picture img {
+  /* Keep the still's aspect ratio before the offscreen image loads. */
+  width: calc(var(--w) - 4px);
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  clip-path: inset(14% 0 5%);
+}
+.cw :is(.tb, .cw-state, .cw-units) {
+  visibility: visible;
+}
+.cw .tb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+.cw-tabs {
+  display: contents;
+}
+.cw button {
+  font-family: var(--font-display);
+  font-size: 15px;
+  border: 2px solid var(--outline);
+  background: var(--chrome);
+  color: var(--ink);
+  padding: 2px 9px 1px;
+  cursor: pointer;
+}
+.cw button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--title-ink);
+}
+.cw button:focus-visible {
+  outline-color: var(--ink);
+  outline-width: var(--ring, 2px);
+  outline-offset: 0;
+}
+.cw-pause {
+  margin-left: auto;
+}
+.cw-stage {
+  position: relative;
+  min-height: 0;
+}
+.cw canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.cw-state {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.cw-state[hidden] {
+  display: none;
+}
+.cw-units {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 14px;
+  color: var(--ink-dim);
+}
+[data-win="castlewars"] .wfoot {
+  flex: none;
+}

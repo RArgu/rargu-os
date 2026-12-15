@@ -13,8 +13,27 @@ const windows = [
   { id: "notes", title: "Notes" },
 ];
 
-test("R1.c only the page, its assets and the stills ship", () => {
-  expect(readdirSync(dist).sort()).toEqual(["assets", "index.html", "stills"]);
+test("017 R1.c, 018 R8 only the page, its assets, stills, unit sheets and InstaCAD media ship", () => {
+  expect(readdirSync(dist).sort()).toEqual([
+    "assets",
+    "castlewars",
+    "index.html",
+    "media",
+    "stills",
+  ]);
+  expect(readdirSync(join(dist, "media")).sort()).toEqual([
+    "instacad-demo.mp4",
+    "instacad-demo.webm",
+    "instacad-poster.webp",
+  ]);
+  expect(readdirSync(join(dist, "castlewars")).sort()).toEqual([
+    "archer.png",
+    "hammerman.png",
+    "knight.png",
+    "spearman.png",
+    "swordsman.png",
+    "wizard.png",
+  ]);
   expect(readdirSync(join(dist, "stills")).sort()).toEqual(
     windows.flatMap(({ id }) => [`${id}.jpg`, `${id}-dark.jpg`]).sort(),
   );

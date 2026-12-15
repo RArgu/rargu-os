@@ -9,6 +9,7 @@ import {
   inks,
   loadColours,
 } from "../scripts/stack-colours.ts";
+import { demoEntries } from "./demo-entries.ts";
 import { LAYOUT } from "./src/layout.ts";
 
 const site = import.meta.dirname;
@@ -163,17 +164,95 @@ function about(p: Project, tints: Tints) {
       </div>`;
 }
 
-// R16: the footers match the states in the stills.
-const FOOT: Record<string, string[]> = {
-  castlewars: ["idle", "6 units · 19–21 frames each"],
-  pentimento: ["Sketch of the planned agent CLI · nothing built yet"],
-  instacad: ["rover.py · 10 parts · print checks", "chassis_length 100 → 120"],
-  crawler: [
-    "58 pages · precision shown per strategy",
-    "✓ relevant · ✗ rejected",
-  ],
-  insider: ["t = 159h of 160h", "dot size = trade size"],
+// 018 R1, R3: keep the 017 footer values until the demo updates them.
+const sketch = "Sketch of the planned agent CLI · nothing built yet";
+const simulated =
+  "Simulated demo. The interactive tool is planned and is not available here.";
+const animations = ["idle", "walk", "attack", "victory", "death"]
+  .map(
+    (a, i) =>
+      `<button type="button" data-anim="${a}" aria-pressed="${i === 0}">${a}</button>`,
+  )
+  .join("");
+const columns = ["URL keywords", "static sim.", "adaptive sim.", "LLM judge"]
+  .map(
+    (name) =>
+      `<div class="col"><h4><span>${name}</span><span>–</span></h4><ul></ul></div>`,
+  )
+  .join("");
+
+// 018 R1: the still and the live element share a description before, during and after mount.
+const descriptions: Record<string, { id: string; text: string }> = {
+  instacad: {
+    id: "ic-desc",
+    text: "The chat asks for a small rover: a chassis, four wheels, two axles, a bumper, a battery and a motor, with the battery and the motor bought. The agent writes rover.py, runs it (10 parts, all valid closed solids) and runs the print checks: 8 printed parts fit the bed, the battery and the motor stay out of the print. In the viewer the visitor picks the top face of the chassis and asks to make it 20 mm longer. The agent reads the pick with get_selection and sets chassis_length from 100 to 120 mm; the viewer shows the longer chassis and a new history entry.",
+  },
+  insider: {
+    id: "ins-sum",
+    text: "Simulated price chart over 160 hours. The price is 21¢ at hour 0 and 23¢ at hour 117. The spike starts at hour 118: 84¢ by hour 123, 88¢ at hour 159. 4 trades flagged: $20k or more in the 14 hours before the spike.",
+  },
 };
+
+const demos: Record<string, { body: string; footer: string; action?: string }> =
+  {
+    castlewars: {
+      body: `<div class="cw">
+        <div class="tb"><div class="cw-tabs" role="group" aria-label="Animation">${animations}</div><button type="button" class="cw-pause">pause</button></div>
+        <div class="cw-stage"><canvas width="560" height="250" aria-label="Castle Wars unit animations"></canvas><div class="cw-state" role="status">Loading units…</div></div>
+        <p class="cw-units">Top row: swordsman, spearman, hammerman · bottom row: archer, knight, wizard</p>
+      </div>`,
+      footer:
+        '<span class="cw-info">idle</span><span>6 units · 19–21 frames each</span>',
+    },
+    pentimento: {
+      body: `<div class="pent-demo">
+        <div class="pent"><canvas role="img" aria-label="Sample image: the words SUMMER SALE over a sunset with hills"></canvas><div class="layers"></div></div>
+        <div class="cmd" role="group" aria-label="Agent commands" tabindex="0"></div>
+        <div class="tb"><button type="button"><span aria-hidden="true">▶</span> Run the agent</button><span class="sketch">${sketch}</span></div>
+        <div class="sr" role="status"></div>
+      </div>`,
+      footer: `<span>${sketch}</span>`,
+    },
+    instacad: {
+      body: `<div class="ic-demo">
+        <div class="ic-stage">
+          <video tabindex="-1" muted playsinline preload="none" width="1280" height="720" data-poster="/media/instacad-poster.webp" data-webm="/media/instacad-demo.webm" data-mp4="/media/instacad-demo.mp4" aria-label="Recording: an agent builds a 10-part rover in InstaCAD, runs print checks, and makes the picked chassis face 20 mm longer" aria-describedby="ic-cap ic-desc"></video>
+          <p class="ic-state" role="status">The recording needs JavaScript.</p>
+        </div>
+        <div class="tb"><button type="button" class="ic-run" hidden><span aria-hidden="true">▶</span> Run the agent</button><span class="ic-cap" id="ic-cap">Reenacted chat · real InstaCAD viewer · no sound</span></div>
+      </div>`,
+      footer:
+        "<span>rover.py · 10 parts · print checks</span><span>chassis_length 100 → 120</span>",
+    },
+    crawler: {
+      action:
+        '<button type="button" class="cr-pause" aria-label="Pause" hidden>❚❚</button>',
+      body: `<div class="crawl-demo">
+        <div class="crawl">${columns}</div>
+        <p class="note">${simulated}</p>
+      </div>`,
+      footer:
+        '<span class="cr-stat">58 pages · precision shown per strategy</span><span>✓ relevant · ✗ rejected</span>',
+    },
+    // 006 R9: summary and flagged trades from insiderMarket(7).
+    insider: {
+      action:
+        '<button type="button" class="ins-replay" aria-label="Replay" hidden>↺</button>',
+      body: `<div class="ins-demo">
+        <div class="ins">
+          <canvas width="900" height="420" role="img" aria-label="Price chart of an invented market, with its trades" aria-describedby="ins-sum"></canvas>
+          <div class="flags">
+            <span class="note" hidden>Wallets that bought big before the spike show up here.</span>
+            <div><b>W-VXPY</b><br>$40k · 14h before</div><div><b>W-YSYL</b><br>$58k · 8h before</div>
+            <div><b>W-BY2G</b><br>$27k · 5h before</div><div><b>W-KTYK</b><br>$58k · 3h before</div>
+          </div>
+        </div>
+        <p class="note">${simulated}<br>It flags candidates and does not prove insider trading.</p>
+      </div>`,
+      footer:
+        '<span class="ins-t">t = 159h of 160h</span><span>dot size = trade size</span>',
+    },
+  };
 
 // D8: one unit per pixel at the desktop button size.
 const barPaths = {
@@ -194,18 +273,28 @@ function windows(list: Project[], tints: Tints) {
     const title = project
       ? `<span class="t">${esc(bar)}</span>`
       : `<h2 class="t" id="${id}-title" aria-label="${name}">${esc(bar)}</h2>`;
-    const footer = FOOT[id]
-      ?.map((text) => `<span>${esc(text)}</span>`)
-      .join("");
-    return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
-      <div class="bar">
+    const demo = demos[id];
+    const desc = descriptions[id];
+    const describedBy = desc ? ` aria-describedby="${desc.id}"` : "";
+    const description = desc
+      ? `<p class="sr" id="${desc.id}">${esc(desc.text)}</p>`
+      : "";
+    const entry = demoEntries.find((e) => e.id === id);
+    const urls = entry
+      ? ` data-js="/${entry.js}" data-css="/${entry.css}"`
+      : "";
+    const details = project ? about(project, tints) : "";
+    // 018 R1: Pause and Replay sit in the bar after the title, as today (scripts/sheet-content.ts:442).
+    const header = `<div class="bar">
         ${barIcon("grip")}${title}
+        ${demo?.action ? `<template>${demo.action}</template>` : ""}
         <button type="button" class="home" aria-label="Send ${name} home">${barIcon("house")}</button>
         <button type="button" class="expand" aria-label="Expand ${name}" hidden>${barIcon("maximize")}${barIcon("restore")}</button>
-      </div>
-      ${project ? about(project, tints) : ""}
-      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture></div>
-      ${footer ? `<div class="wfoot">${footer}</div>` : ""}
+      </div>`;
+    return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
+      ${header}${details}
+      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"${describedBy}></picture>${description}${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
+      ${demo ? `<div class="wfoot">${demo.footer}</div>` : ""}
     </section>`;
   }).join("\n");
 }

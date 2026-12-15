@@ -28,13 +28,15 @@ const point = (e: Pick<MouseEvent, "clientX" | "clientY">) => ({
 });
 
 export const tapLimit = 15;
+// 018 R5: Pause and Replay are demo buttons in the bar.
+const demoButton = ".demo-area button, .cr-pause, .ins-replay";
 
 // R13.g: both limits are exclusive.
 export function isTap(distance: number, duration: number) {
   return distance < tapLimit && duration < 300;
 }
 
-function distanceFrom(start: Point, e: PointerEvent) {
+function distanceFrom(start: Point, e: MouseEvent) {
   return Math.hypot(e.clientX - start.x, e.clientY - start.y);
 }
 
@@ -51,6 +53,7 @@ export function gestures(
   let drag: ReturnType<typeof wins.press>;
   let pending = false;
   let cancelClick = false;
+  let expandedPress: Point | undefined;
   type Anchor = { camera: Camera; center: Point };
   let pinch: (Anchor & { distance: number }) | undefined;
   let safari: Anchor | undefined;
@@ -69,6 +72,13 @@ export function gestures(
   }
 
   function down(e: PointerEvent) {
+    // 018 R5: an expanded demo button also ignores a mouse press that moves.
+    expandedPress =
+      sheet.expanded &&
+      e.pointerType === "mouse" &&
+      (e.target as Element).closest(demoButton)
+        ? point(e)
+        : undefined;
     if (sheet.expanded || e.button !== 0 || fingers.size >= 2) return;
     if (!fingers.size && !e.isPrimary) return;
     const target = e.target as Element;
@@ -123,8 +133,9 @@ export function gestures(
     if (pending) {
       // R13 rule 4: include the first 15 px once a press becomes a move.
       if (distanceFrom(last, e) < tapLimit) return;
-      pending = false;
       cancelClick = true;
+      if (e.pointerType === "mouse" && last.owner.matches(demoButton)) return;
+      pending = false;
       if (drag) wins.hold(drag, last);
     }
     fingers.set(e.pointerId, { ...point(e), owner: last.owner });
@@ -198,7 +209,10 @@ export function gestures(
   vp.addEventListener(
     "click",
     (e) => {
-      if (sheet.expanded || !e.detail || !cancelClick) return;
+      const moved = sheet.expanded
+        ? expandedPress && distanceFrom(expandedPress, e) >= tapLimit
+        : cancelClick;
+      if (!e.detail || !moved) return;
       e.preventDefault();
       e.stopPropagation();
     },

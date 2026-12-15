@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -11,6 +12,8 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkBuild, checkEmail, checkSize } from "../../../site/checks.ts";
+import { buildPage } from "../../../site/build-page.ts";
+import { demoEntries } from "../../../site/demo-entries.ts";
 
 let root: string;
 let dir: string;
@@ -83,6 +86,52 @@ it("counts each initial file once, including static imports and preloads", () =>
   expect(checkSize(dir)).toBe(bytes);
   checkBuild(root);
   expect(existsSync(join(dir, "index.html"))).toBe(true);
+});
+
+function demoBuild() {
+  const index = join(dir, "index.html");
+  const manifest = join(dir, "manifest.json");
+  const entries: Record<string, { file: string }> = {};
+  for (const { id, js, css } of demoEntries) {
+    entries[js] = { file: `assets/${id}-hash.js` };
+    entries[css] = { file: `assets/${id}-hash.css` };
+  }
+  for (const { file } of Object.values(entries))
+    writeFileSync(join(dir, file), "/* lazy */");
+  writeFileSync(manifest, JSON.stringify(entries));
+  writeFileSync(index, buildPage().replace("/src/main.ts", "/assets/main.js"));
+  const main = "export {};";
+  writeFileSync(join(dir, "assets/main.js"), main);
+  return { index, manifest, main };
+}
+
+it("018 R3.c rejects a built demo that statically imports another chunk", () => {
+  demoBuild();
+  writeFileSync(
+    join(dir, "assets/castlewars-hash.js"),
+    'import "./motion.js";',
+  );
+  expect(() => checkBuild(root)).toThrow(/castlewars-hash\.js.*motion\.js/);
+  expect(existsSync(dir)).toBe(false);
+});
+
+it("018 R3, R8 links the lazy entries without adding static requests", () => {
+  const { index, manifest, main } = demoBuild();
+  checkBuild(root);
+  const html = readFileSync(index, "utf8");
+  for (const { id } of demoEntries)
+    expect(html).toContain(
+      `data-js="/assets/${id}-hash.js" data-css="/assets/${id}-hash.css"`,
+    );
+  expect(existsSync(manifest)).toBe(false);
+  expect(checkSize(dir)).toBe(gzipSync(main).length);
+});
+
+it("018 R3 rejects an incomplete manifest and names the missing demo entry", () => {
+  writeFileSync(join(dir, "index.html"), buildPage());
+  writeFileSync(join(dir, "manifest.json"), "{}");
+  expect(() => checkBuild(root)).toThrow("src/demos/castlewars.ts");
+  expect(existsSync(dir)).toBe(false);
 });
 
 it("fails when two files together exceed 27 KiB gzip", () => {

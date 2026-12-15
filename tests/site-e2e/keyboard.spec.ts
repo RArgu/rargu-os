@@ -22,8 +22,14 @@ for (const colorScheme of ["light", "dark"] as const) {
   }) => {
     await page.emulateMedia({ colorScheme });
     await openSheet(page);
+    // 018 R9: bring all registered controls near before recording their order.
+    await page.evaluate(() => document.getElementById("zFit")!.click());
+    for (const demo of await page
+      .locator(".demo-area:has(template[data-js])")
+      .all())
+      await expect(demo).toHaveClass(/\bdemo-ready\b/);
     const controls = page.locator(
-      "#card :is(button,a):visible, [data-win], [data-win] :is(button,a), .zoom button",
+      "#card :is(button,a):visible, [data-win], [data-win] :is(button,a,[tabindex='0']):visible, .zoom button",
     );
     const order = await controls.evaluateAll((els) =>
       els
@@ -93,6 +99,17 @@ for (const colorScheme of ["light", "dark"] as const) {
         const offset = parseFloat(css.outlineOffset);
         if (!width || css.outlineStyle === "none")
           throw new Error(`No ring on ${name}`);
+        // 018 R1: these outlines sit directly on the window fill.
+        if (
+          offset === 0 &&
+          el.matches(".cw button, .pent-demo :is(button, .cmd), .ic-run")
+        )
+          return {
+            name,
+            color: css.outlineColor,
+            adjacent: getComputedStyle(el.closest("[data-win]")!)
+              .backgroundColor,
+          };
         // R17.c: inset rings sit on the button fill. Outer rings have a solid band on both sides.
         if (offset < 0) {
           if (-offset <= width + parseFloat(css.borderRightWidth))
