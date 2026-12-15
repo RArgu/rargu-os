@@ -413,6 +413,42 @@ html.sheet,
   font-size: 13px;
   margin-left: 4px;
 }
+/* 018 R3: the still sizes the box even after the first usable frame. */
+.demo-area {
+  position: relative;
+}
+.demo-body {
+  position: absolute;
+  inset: 0;
+}
+.demo-area:not(.demo-ready) > .demo-body,
+.demo-ready > picture {
+  visibility: hidden;
+}
+.demo-state {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--outline);
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.demo-state button {
+  border: 2px solid var(--outline);
+  background: var(--chrome);
+  padding: 2px 9px 1px;
+  cursor: pointer;
+}
+.demo-state button:focus-visible {
+  outline-width: var(--ring, 2px);
+}
 .demo-area picture,
 .demo-area img {
   display: block;
