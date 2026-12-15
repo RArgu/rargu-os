@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
+import { appEntries } from "./app-entries.ts";
 import { demoEntries } from "./demo-entries.ts";
 
 const root = import.meta.dirname;
@@ -19,7 +20,7 @@ export default defineConfig({
       preserveEntrySignatures: "exports-only",
       input: [
         resolve(root, "index.html"),
-        resolve(root, "apps/notes/index.html"),
+        ...appEntries.map((id) => resolve(root, "apps", id, "index.html")),
         ...demoEntries.flatMap(({ js, css }) => [
           resolve(root, js),
           resolve(root, css),

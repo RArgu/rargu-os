@@ -234,6 +234,7 @@ html.sheet,
 }
 /* R17: paper on both sides of the ring, even above another window. */
 .sheet-win:focus-visible,
+.app-state button:focus-visible,
 .sheet-win a:focus-visible,
 #card :focus-visible {
   --line: var(--ring, 2px);
@@ -463,6 +464,34 @@ html.sheet,
 .demo-state button:focus-visible {
   outline-width: var(--ring, 2px);
 }
+.demo-area > iframe.demo-body {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.app-state {
+  flex-direction: column;
+  max-width: calc(100% - 24px);
+  color: var(--ink);
+  background: var(--win-bg);
+}
+.app-state button {
+  min-height: calc(44px * var(--bar-zoom, 1));
+  padding-inline: 18px;
+  font: 700 24px/1 var(--font-display);
+  box-shadow: 3px 3px var(--shadow);
+  -webkit-tap-highlight-color: transparent;
+}
+.app-state button:enabled:active {
+  box-shadow: 1px 1px var(--shadow);
+}
+.app-state a {
+  max-width: 100%;
+}
+.demo-ready .app-state,
+.app-state span:empty {
+  display: none;
+}
 .demo-area picture,
 .demo-area img {
   display: block;
@@ -533,6 +562,8 @@ html.sheet,
   flex: none;
   cursor: auto;
 }
+.app-state a,
+.sheet-win:has([data-app]) .bar .t,
 .sheet-win[aria-modal] .t {
   overflow: hidden;
   white-space: nowrap;
@@ -841,6 +872,7 @@ html.sheet,
   font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) {
+  .app-state button:hover:not(:focus-visible),
   .bar button:hover:not(:focus-visible) {
     background: color-mix(in srgb, var(--chrome) 88%, currentColor);
   }

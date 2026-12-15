@@ -76,7 +76,9 @@ export function files(
   resources: Record<string, string>,
 ) {
   let dismiss: (() => void) | undefined;
+  let saved: { name: string; bytes: Uint8Array } | undefined;
   const { fs, importFile } = memory(resources, (name, bytes) => {
+    saved = { name, bytes };
     dismiss?.();
     dismiss = showDownload(area, name, bytes);
   });
@@ -104,5 +106,5 @@ export function files(
       return `${HOME}/Downloads/${name}`;
     },
   };
-  return { fs, ui };
+  return { fs, ui, lastSave: () => saved };
 }

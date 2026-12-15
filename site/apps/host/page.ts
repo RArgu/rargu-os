@@ -1,3 +1,4 @@
+import type { AppMessage, SheetMessage } from "../../app-entries";
 import { startStyles, themes } from "./styles";
 import type {
   ChildOptions,
@@ -12,10 +13,16 @@ import { menuBar } from "./menubar";
 import { h } from "../ui/dom";
 import { errorMessage } from "../lib/open";
 
+const embedded = window.parent !== window && !!window.frameElement;
+
+function post(message: AppMessage) {
+  if (embedded) window.parent.postMessage(message, location.origin);
+}
+
 function windows(
   area: HTMLElement,
   signal: AbortSignal,
-  end: () => void,
+  end: (saved?: boolean) => void,
 ): OS["ui"]["createWindow"] {
   const root = h("div", { class: "host-root" });
   area.append(root);
@@ -25,11 +32,12 @@ function windows(
     setMenu: menuBar(area),
     setTitle(title) {
       document.title = title;
+      post({ type: "title", title });
     },
     onClose: (cb) => void callbacks.push(cb),
-    close() {
+    close(saved) {
       if (signal.aborted || callbacks.some((cb) => cb() === false)) return;
-      end();
+      end(saved);
     },
     onFocus(cb) {
       window.addEventListener("blur", () => cb(false), { signal });
@@ -76,18 +84,46 @@ export async function start(
     html.style.setProperty("--min-height", height * scale + "px");
   };
   try {
+    html.dataset.state = "starting";
+    // A module script can run even if a page stylesheet failed.
+    for (const link of document.querySelectorAll<HTMLLinkElement>(
+      'link[rel~="stylesheet"]',
+    ))
+      if (!link.sheet?.cssRules.length)
+        throw new Error("Stylesheet did not load.");
     fit();
     window.addEventListener("resize", fit, { signal });
     const { get, subscribe } = startStyles(signal);
     const area = h("main");
+    // Ignore focus() calls in main until the sheet decides who gets focus.
+    area.inert = embedded;
     document.body.append(area);
-    const createWindow = windows(area, signal, () => {
-      life.abort();
-      // Let the browser handle a Save click before navigating away.
-      setTimeout(() => location.reload());
-    });
     const ask = dialogs(app.name);
-    const { fs, ui } = files(area, ask, themes);
+    const { fs, ui, lastSave } = files(area, ask, themes);
+    const createWindow = windows(area, signal, (saved) => {
+      life.abort();
+      // Let the browser handle a Save click before leaving this page.
+      setTimeout(() => {
+        if (embedded)
+          post({ type: "closed", file: saved ? lastSave() : undefined });
+        else location.reload();
+      });
+    });
+    if (embedded) {
+      window.addEventListener(
+        "message",
+        ({ source, origin, data }: MessageEvent<SheetMessage>) => {
+          if (source !== window.parent || origin !== location.origin) return;
+          if (data?.type === "seen" && typeof data.seen === "boolean")
+            html.dataset.seen = String(data.seen);
+          if (data?.type === "focus" && !document.querySelector("dialog[open]"))
+            area
+              .querySelector<HTMLElement>("[data-app-focus]")
+              ?.focus({ preventScroll: true });
+        },
+        { signal },
+      );
+    }
     const os: OS = {
       pid: 1,
       app,
@@ -126,11 +162,15 @@ export async function start(
       log: (level, ...args) => console[level](`[${app.id}]`, ...args),
     };
     await main(os);
-    if (!signal.aborted) html.dataset.state = "ready";
+    if (signal.aborted) return;
+    area.inert = false;
+    html.dataset.state = "ready";
+    post({ type: "ready" });
   } catch (err) {
     life.abort();
     html.dataset.error = errorMessage(err);
     html.dataset.state = "failed";
+    post({ type: "failed" });
     document.body.replaceChildren(
       h("p", {
         attrs: { role: "alert" },

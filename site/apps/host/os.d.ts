@@ -84,6 +84,8 @@ export interface ChildWindow {
 }
 
 export interface Window extends ChildWindow {
+  /** Only a Save in the Close question leaves a Download on the sheet. */
+  close(saved?: boolean): void;
   setTitle(t: string): void;
   setMenu(menu: MenuSpec): void;
   onResize(cb: (w: number, h: number) => void): void;

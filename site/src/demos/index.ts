@@ -1,5 +1,4 @@
-import { toScreen } from "../camera.ts";
-import type { Sheet } from "../gestures.ts";
+import type { visibility } from "../visibility.ts";
 import type { Win } from "../windows.ts";
 
 export interface Demo {
@@ -28,13 +27,10 @@ function stylesheet(link: HTMLLinkElement, href: string) {
 
 export function demos(
   boxes: Win[],
-  sheet: Sheet,
-  refreshControls: (win: Win) => void,
+  view: ReturnType<typeof visibility>,
   signal: AbortSignal,
 ) {
   let loaded = false;
-  let expanded: Win | undefined;
-  const updates: (() => void)[] = [];
 
   for (const win of boxes) {
     const { el } = win;
@@ -103,7 +99,7 @@ export function demos(
         );
         state.append(button);
       }
-      refreshControls(win);
+      win.controls.clear();
     };
 
     const start = () => {
@@ -119,53 +115,23 @@ export function demos(
     );
     signal.addEventListener("abort", () => demo?.unmount());
 
-    updates.push(() => {
-      const {
-        camera,
-        view: { w, h },
-      } = sheet;
-      const { x, y } = toScreen(camera, win);
-      const right = x + win.w * camera.z;
-      const bottom = y + win.h * camera.z;
-      // 018 Terms: positive overlap with the whole view, including the panel.
-      const visible = x < w && y < h && right > 0 && bottom > 0;
-      const near =
-        x < 1.5 * w && y < 1.5 * h && right > -w / 2 && bottom > -h / 2;
-      const next = !document.hidden && (expanded ? expanded === win : visible);
+    view.updates.set(win, (next, near) => {
       if (next !== seen) {
         seen = next;
         demo?.show(seen);
       }
-      if (near || focused || expanded === win) start();
+      if (near || focused) start();
     });
   }
 
-  function check() {
-    for (const update of updates) update();
-  }
-  if (!updates.length) return;
   // R3.a: let every load listener finish before requesting a chunk.
   const activate = () => {
     if (signal.aborted) return;
     loaded = true;
-    check();
+    view.check();
   };
   window.addEventListener("load", () => setTimeout(activate), {
     once: true,
     signal,
   });
-  document.addEventListener("visibilitychange", check, { signal });
-  // 018 R6: sheet.expanded also covers a pending View Transition callback.
-  for (const win of boxes) {
-    win.el.addEventListener(
-      "toggle",
-      () => {
-        expanded = boxes.find(({ el }) => el.matches(":popover-open"));
-        if (!expanded) refreshControls(win);
-        check();
-      },
-      { signal },
-    );
-  }
-  return check;
 }

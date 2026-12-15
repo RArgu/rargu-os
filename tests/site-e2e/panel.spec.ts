@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { appEntries } from "../../site/app-entries";
 import { expect, test } from "../e2e/helpers";
 
 const frame = (page: Page) =>
@@ -42,7 +43,12 @@ test("R11.a every project and Quick tool fits in the free view after a press", a
     await frame(page);
     const id = await button.getAttribute("data-go");
     const win = page.locator(`[data-win="${id}"]`);
-    await expect(win).toBeFocused();
+    if (
+      appEntries.includes(id!) &&
+      (await button.evaluate((el) => el.classList.contains("app")))
+    )
+      await expect(win.locator("iframe")).toBeFocused();
+    else await expect(win).toBeFocused();
     const inside = await win.evaluate((el) => {
       const panel = document.getElementById("card")!.getBoundingClientRect();
       const map = document.querySelector(".mapbox")!.getBoundingClientRect();

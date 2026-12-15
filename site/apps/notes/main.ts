@@ -37,7 +37,7 @@ export default async function main(os: OS): Promise<void> {
       autocapitalize: "off",
       autocomplete: "off",
     },
-    data: { tabs: "insert" },
+    data: { tabs: "insert", appFocus: "" },
   });
   const status = { pos: h("span"), chars: h("span"), mod: h("span") };
   const statusBar = h(
@@ -385,7 +385,8 @@ export default async function main(os: OS): Promise<void> {
     ).then((go) => {
       if (go) {
         forceClose = true;
-        win.close();
+        // Only Save clears the dirty mark. Don't save leaves it set.
+        win.close(!modified());
       }
     });
     return false;

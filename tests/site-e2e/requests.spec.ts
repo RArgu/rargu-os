@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { Locator, Request } from "@playwright/test";
@@ -8,17 +8,25 @@ import { demoButtons } from "./demo-steps";
 async function checkRequests(
   requests: Request[],
   initial: number,
+  notes: number,
   run: number,
   origin: string,
   chunks: { js: string; css: string; near: boolean }[],
 ) {
   const dist = resolve(import.meta.dirname, "../../dist-site");
   const allowed = new Map([["/", "document"]]);
+  // Both HTML entries use index-<hash>. Match each page's exact build output.
+  const entries = (page: string) => {
+    const html = readFileSync(resolve(dist, page, "index.html"), "utf8");
+    return [
+      ...html.matchAll(/(?:src|href)="(\/assets\/index-[\w-]+\.(js|css))"/g),
+    ].map(
+      ([, url, ext]) => [url, ext === "js" ? "script" : "stylesheet"] as const,
+    );
+  };
+  for (const [url, type] of entries(".")) allowed.set(url, type);
+  const notesFiles = new Map(entries("apps/notes"));
   for (const file of readdirSync(resolve(dist, "assets"))) {
-    if (/^index-[\w-]+\.js$/.test(file))
-      allowed.set("/assets/" + file, "script");
-    if (/^index-[\w-]+\.css$/.test(file))
-      allowed.set("/assets/" + file, "stylesheet");
     if (/\.(ttf|woff2)$/.test(file)) allowed.set("/assets/" + file, "font");
   }
   for (const file of readdirSync(resolve(dist, "stills"))) {
@@ -55,7 +63,24 @@ async function checkRequests(
     const type = request.resourceType();
     expect(url.origin, url.href).toBe(origin);
     expect(request.method(), url.href).toBe("GET");
-    expect(allowed.get(url.pathname + url.search), url.href).toBe(type);
+    const path = url.pathname + url.search;
+    if (path === "/apps/notes/" || request.frame().parentFrame()) {
+      expect(i, "Notes before its press").toBeGreaterThanOrEqual(notes);
+      if (path === "/apps/notes/") expect(type).toBe("document");
+      else {
+        expect(request.frame().url()).toBe(origin + "/apps/notes/");
+        expect(
+          type === "font" ? allowed.get(path) : notesFiles.get(path),
+          url.href,
+        ).toBe(type);
+      }
+      // The sheet may have the font already: the preview then answers 304.
+      expect([200, 304], url.href).toContain(
+        (await request.response())?.status(),
+      );
+      continue;
+    }
+    expect(allowed.get(path), url.href).toBe(type);
     if (type === "media") {
       expect(i, "Video before Run").toBeGreaterThanOrEqual(run);
     } else if (
@@ -220,10 +245,13 @@ test("017 R5.a, 018 R8.a, Go/no-go 1: initial assets and requests during use", a
     await press(page.locator(`[data-go="${id}"]`));
     const win = page.locator(`[data-win="${id}"]`);
     await expect(win).toBeFocused();
-    if (id !== "notes") await expect(win.locator(".demo-ready")).toBeAttached();
+    await expect(win.locator(".demo-ready")).toBeAttached();
     return win;
   }
-  await go("notes");
+  if (isMobile) await toggle.tap();
+  const notes = requests.length;
+  await press(page.locator('[data-go="notes"]'));
+  await expect(page.locator('[data-win="notes"] iframe')).toBeFocused();
   for (const [id, selector] of Object.entries(demoButtons)) {
     if (id === "instacad") continue;
     const win = await go(id);
@@ -264,5 +292,5 @@ test("017 R5.a, 018 R8.a, Go/no-go 1: initial assets and requests during use", a
     await expect(castle).not.toHaveClass(/\bresizing\b/);
   }
   await frame();
-  await checkRequests(requests, initial, run, origin, chunks);
+  await checkRequests(requests, initial, notes, run, origin, chunks);
 });

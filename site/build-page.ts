@@ -9,6 +9,7 @@ import {
   inks,
   loadColours,
 } from "../scripts/stack-colours.ts";
+import { appEntries } from "./app-entries.ts";
 import { demoEntries } from "./demo-entries.ts";
 import { LAYOUT } from "./src/layout.ts";
 
@@ -270,6 +271,7 @@ function windows(list: Project[], tints: Tints) {
   return LAYOUT.map(({ id, tool, x, y, w, h, bar, alt, demoH }) => {
     const project = list.find((p) => p.id === id);
     const name = esc(project?.title ?? tool!);
+    const app = appEntries.includes(id) ? ` data-app="${name}"` : "";
     const title = project
       ? `<span class="t">${esc(bar)}</span>`
       : `<h2 class="t" id="${id}-title" aria-label="${name}">${esc(bar)}</h2>`;
@@ -293,7 +295,7 @@ function windows(list: Project[], tints: Tints) {
       </div>`;
     return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
       ${header}${details}
-      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"${describedBy}></picture>${description}${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
+      <div class="demo-area"${app}><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"${describedBy}></picture>${description}${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
       ${demo ? `<div class="wfoot">${demo.footer}</div>` : ""}
     </section>`;
   }).join("\n");

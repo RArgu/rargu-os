@@ -17,7 +17,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
     menus open inside the top dialog; `site/checks.ts` fails an app page over 45 KiB; R12.a for Notes
   - Files: `site/apps/host/*`, `site/apps/ui/*`, `site/apps/lib/*`, `site/apps/notes/*`, `site/vite.config.ts`,
     `site/checks.ts`, `tests/unit/site/app-host.test.ts`, `tests/site-e2e/notes.spec.ts`
-- [ ] **T2** The sheet side: Start, loading, error, Close, messages (R3, R4, R5, R7, the `seen` rule)
+- [x] **T2** The sheet side: Start, loading, error, Close, messages (R3, R4, R5, R7, the `seen` rule)
   - Acceptance: R3.a to R3.c, R4.a, R5.a, R5.b, R7.a with Notes and a test app; one Seen rule shared with the demos;
     the pre-input size stays at most 27 KiB
   - Files: `site/src/apps.ts`, `site/src/messages.ts`, `site/src/demos/index.ts`, `site/src/main.ts`,
