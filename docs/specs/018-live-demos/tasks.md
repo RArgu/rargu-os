@@ -37,7 +37,7 @@ and asks the owner (spec Boundaries).
     reduced-motion rule; Crawler streams only when seen; the old cases ported
   - Verify: `npm run site:e2e` (`pentimento.spec.ts`, `crawler.spec.ts`)
   - Files: `site/src/demos/pentimento.*`, `site/src/demos/crawler*`, `site/src/demos/demos.css`, the two specs
-- [ ] **T4** Insider and InstaCAD (R1, R4 with cached sizes and colors, R5 mouse case, R6 expanded sizes, R7, R8 media)
+- [x] **T4** Insider and InstaCAD (R1, R4 with cached sizes and colors, R5 mouse case, R6 expanded sizes, R7, R8 media)
   - Acceptance: Insider reads its canvas size and colors only on mount, resize and theme change; Replay mouse case of
     R5.a; InstaCAD poster when near, video only on Run, reduced-motion pause and Resume, expanded layout with
     `[popover]`; media in `site/public/`; the old cases ported
