@@ -2,6 +2,12 @@ html {
   overflow-x: clip;
   overflow-y: auto;
 }
+html[data-seen="false"],
+html[data-seen="false"] *,
+html[data-seen="false"] *::before,
+html[data-seen="false"] *::after {
+  animation-play-state: paused !important;
+}
 body {
   margin: 0;
   position: relative;

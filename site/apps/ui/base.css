@@ -439,3 +439,168 @@ label.check {
 .btn > span {
   min-width: 0;
 }
+
+.glyph.up {
+  background-image: var(--row), var(--row), var(--row), var(--row);
+  background-size:
+    calc(var(--u) * 2) var(--u),
+    calc(var(--u) * 4) var(--u),
+    calc(var(--u) * 6) var(--u),
+    calc(var(--u) * 8) var(--u);
+  background-position:
+    center calc(var(--u) * 2),
+    center calc(var(--u) * 3),
+    center calc(var(--u) * 4),
+    center calc(var(--u) * 5);
+}
+.glyph.down {
+  background-image: var(--row), var(--row), var(--row), var(--row);
+  background-size:
+    calc(var(--u) * 8) var(--u),
+    calc(var(--u) * 6) var(--u),
+    calc(var(--u) * 4) var(--u),
+    calc(var(--u) * 2) var(--u);
+  background-position:
+    center calc(var(--u) * 2),
+    center calc(var(--u) * 3),
+    center calc(var(--u) * 4),
+    center calc(var(--u) * 5);
+}
+
+/* sliders */
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: max(calc(var(--u) * 14), var(--hit));
+  background: transparent;
+  min-width: calc(var(--u) * 40);
+  --fill: 0%;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: calc(var(--u) * 6);
+  border: var(--u) solid var(--outline);
+  background: linear-gradient(
+    90deg,
+    var(--title-active) 0 var(--fill),
+    var(--hover) var(--fill) 100%
+  );
+}
+input[type="range"]::-moz-range-track {
+  height: calc(var(--u) * 4);
+  border: var(--u) solid var(--outline);
+  background: linear-gradient(
+    90deg,
+    var(--title-active) 0 var(--fill),
+    var(--hover) var(--fill) 100%
+  );
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: calc(var(--u) * 8);
+  height: calc(var(--u) * 14);
+  margin-top: calc(var(--u) * -5);
+  border: var(--u) solid var(--outline);
+  border-radius: 0;
+  background: var(--chrome);
+  box-shadow:
+    inset var(--u) var(--u) 0 var(--chrome-light),
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--chrome-dark);
+}
+input[type="range"]::-moz-range-thumb {
+  width: calc(var(--u) * 6);
+  height: calc(var(--u) * 12);
+  border: var(--u) solid var(--outline);
+  border-radius: 0;
+  background: var(--chrome);
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 3);
+  background: var(--chrome);
+  border-bottom: var(--u) solid var(--chrome-dark);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* segmented control */
+.segmented {
+  display: inline-flex;
+  border: var(--u) solid var(--outline);
+}
+.segmented > button {
+  flex: 1;
+  min-height: max(calc(var(--text-size) + var(--u) * 8), var(--hit));
+  padding: 0 calc(var(--u) * 10);
+  border: none;
+  border-right: var(--u) solid var(--outline);
+  background: var(--chrome);
+  color: var(--text);
+  box-shadow:
+    inset var(--u) var(--u) 0 var(--chrome-light),
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--chrome-dark);
+}
+.segmented > button:last-child {
+  border-right: none;
+}
+.segmented > button.on {
+  background: var(--title-active);
+  color: var(--text-inverse);
+  box-shadow: inset var(--u) var(--u) 0 var(--chrome-dark);
+}
+
+/* stepper: value with up/down arrows */
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  border: var(--u) solid var(--outline);
+  background: var(--document);
+  color: var(--document-text);
+  min-height: max(calc(var(--text-size) + var(--u) * 8), var(--hit));
+}
+.stepper-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--u) * 24);
+  padding: 0 calc(var(--u) * 4);
+  font-family: var(--font-mono);
+  border: none;
+  background: none;
+  color: inherit;
+}
+.stepper-arrows {
+  display: flex;
+  flex-direction: column;
+  border-left: var(--u) solid var(--outline);
+}
+.stepper-arrows button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(calc(var(--u) * 12), calc(var(--hit) * 0.7));
+  padding: 0;
+  border: none;
+  background: var(--chrome);
+  color: var(--text);
+  box-shadow:
+    inset var(--u) var(--u) 0 var(--chrome-light),
+    inset calc(var(--u) * -1) calc(var(--u) * -1) 0 var(--chrome-dark);
+}
+.stepper-arrows button:first-child {
+  border-bottom: var(--u) solid var(--outline);
+}
+.stepper-arrows button:active {
+  background: var(--hover);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}

@@ -32,6 +32,11 @@ export function closeMenus(): boolean {
   return true;
 }
 
+export function contextMenu(at: MouseEvent, items: MenuItem[]): void {
+  closeMenus();
+  popupMenu(items, { x: at.clientX, y: at.clientY });
+}
+
 export interface PopupOptions {
   onClose?: () => void;
   /** Left/Right pressed at the top level (the menu bar moves to a sibling). */

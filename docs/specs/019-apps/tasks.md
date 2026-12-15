@@ -29,7 +29,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
 - [x] **T4** Paint (R2, R8 and R12 for Paint)
   - Acceptance: the Paint cases of R2.b with the two-finger pan, R7.a, R8.a, R12.a
   - Files: `site/apps/paint/*`, `tests/site-e2e/paint.spec.ts`
-- [ ] **T5** Music and the pause (R2 for Music, R6)
+- [x] **T5** Music and the pause (R2 for Music, R6)
   - Acceptance: the Music cases of R2.b, R4.a (demo song), R6.a, R7.a, WAV limit 90 s
   - Files: `site/apps/music/*`, `site/apps/host/*`, `tests/site-e2e/music.spec.ts`
 - [ ] **T6** CastleSiege with the bot Worker and Close (R2, R6, R7, R13 for CastleSiege)

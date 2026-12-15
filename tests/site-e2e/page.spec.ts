@@ -44,6 +44,8 @@ test("017 R1.c, 018 R8, 019 R1 only the page, the app pages, their assets, still
     expect(file.isFile(), file.name).toBe(true);
     if (file.name.endsWith(".png"))
       expect(icons).toContain(file.name.replace(/-[\w-]{8}\.png$/, ".png"));
+    else if (file.name.endsWith(".trk"))
+      expect(file.name).toMatch(/^demo-[\w-]{8}\.trk$/);
     else expect(file.name).toMatch(/-[\w-]+\.(js|css|woff2|ttf)$/);
   }
   for (const ext of [".js", ".css", ".woff2", ".ttf"]) {

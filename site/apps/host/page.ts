@@ -94,6 +94,16 @@ export async function start(
         throw new Error("Stylesheet did not load.");
     fit();
     window.addEventListener("resize", fit, { signal });
+    // Frames wait for the sheet's first visibility message after Ready.
+    let inView = !embedded;
+    const visibility = () => {
+      const seen = String(inView && !document.hidden);
+      if (html.dataset.seen === seen) return;
+      html.dataset.seen = seen;
+      document.dispatchEvent(new Event("seenchange"));
+    };
+    visibility();
+    document.addEventListener("visibilitychange", visibility, { signal });
     const { get, subscribe } = startStyles(signal);
     const area = h("main");
     // Ignore focus() calls in main until the sheet decides who gets focus.
@@ -116,8 +126,10 @@ export async function start(
         "message",
         ({ source, origin, data }: MessageEvent<SheetMessage>) => {
           if (source !== window.parent || origin !== location.origin) return;
-          if (data?.type === "seen" && typeof data.seen === "boolean")
-            html.dataset.seen = String(data.seen);
+          if (data?.type === "seen" && typeof data.seen === "boolean") {
+            inView = data.seen;
+            visibility();
+          }
           if (data?.type === "focus" && !document.querySelector("dialog[open]"))
             area
               .querySelector<HTMLElement>("[data-app-focus]")
