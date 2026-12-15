@@ -16,7 +16,7 @@ and asks the owner (spec Boundaries).
 **Reference tests.** Each ported e2e case names the old test it follows (`tests/e2e/castlewars.spec.ts`,
 `pentimento*`, `crawler*`, `insider.spec.ts`, `instacad.spec.ts`).
 
-- [ ] **T1** Demo frame: markup, load when near, run when seen, retry (R1 markup, R3, R4 rule, R6 rule, R8, R9
+- [x] **T1** Demo frame: markup, load when near, run when seen, retry (R1 markup, R3, R4 rule, R6 rule, R8, R9
   focus part)
   - Acceptance: the demo markup of the five windows ported into `site/build-page.ts` (still first); one module
     `site/src/demos/index.ts` with the Near and Seen rule from data, the load after `load` with `import()`, ready and
