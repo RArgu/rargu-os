@@ -134,6 +134,17 @@ export function checkSize(dir: string, page = "index.html") {
   return total;
 }
 
+function checkBot(dir: string) {
+  const files = globSync("assets/bot-worker-*.js", { cwd: dir });
+  if (files.length !== 1)
+    throw new Error("Expected one CastleSiege bot Worker");
+  const worker = readFileSync(join(dir, files[0]));
+  const size = gzipSync(worker, { level: 9 }).length;
+  console.log(`CastleSiege bot Worker: ${size} bytes gzip (limit 15 KiB)`);
+  if (size > 15 * 1024)
+    throw new Error("CastleSiege bot Worker exceeds 15 KiB gzip");
+}
+
 export function checkBuild(root: string, remove = rmSync) {
   const dir = resolve(root, "dist-site");
   try {
@@ -142,6 +153,7 @@ export function checkBuild(root: string, remove = rmSync) {
     checkSize(dir);
     for (const page of globSync("apps/*/index.html", { cwd: dir }))
       checkSize(dir, page);
+    if (existsSync(join(dir, "apps/castlesiege/index.html"))) checkBot(dir);
   } catch (error) {
     // R4: a separate preview must not serve rejected files.
     try {

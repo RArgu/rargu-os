@@ -37,12 +37,13 @@ export function apps(
     let retry = 0;
     let ready = false;
     let seen: boolean | undefined;
+    let pointer = false;
 
     const send = (data: SheetMessage) =>
       frame?.contentWindow?.postMessage(data, location.origin);
     const focus = () => {
       frame!.focus({ preventScroll: true });
-      send({ type: "focus" });
+      send({ type: "focus", pointer });
     };
     const show = (next: boolean) => {
       if (seen !== next) send({ type: "seen", seen: next });
@@ -114,12 +115,20 @@ export function apps(
     action.addEventListener(
       "click",
       (e) => {
-        if (!frame) start(!!e.detail && e.pointerType !== "mouse");
+        pointer = !!e.detail;
+        if (!frame) start(pointer && e.pointerType !== "mouse");
       },
       { signal },
     );
     if (win.tool)
-      win.button.addEventListener("click", () => start(), { signal });
+      win.button.addEventListener(
+        "click",
+        (e) => {
+          pointer = !!e.detail;
+          start();
+        },
+        { signal },
+      );
 
     window.addEventListener(
       "message",

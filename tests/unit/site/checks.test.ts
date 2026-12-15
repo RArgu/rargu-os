@@ -149,3 +149,22 @@ it("fails when two files together exceed 27 KiB gzip", () => {
   expect(() => checkBuild(root)).toThrow(/27 KiB/);
   expect(existsSync(dir)).toBe(false);
 });
+
+it("019 Go/no-go 1 requires a CastleSiege Worker within 15 KiB gzip", () => {
+  const page = join(dir, "apps", "castlesiege");
+  mkdirSync(page, { recursive: true });
+  for (const input of [dir, page])
+    writeFileSync(join(input, "index.html"), "<main></main>");
+  const file = join(dir, "assets", "bot-worker-hash.js");
+  const keep = vi.fn();
+  expect(() => checkBuild(root, keep)).toThrow(/one CastleSiege bot Worker/);
+  const small = Array.from({ length: 5000 }, (_, i) => i).join(",");
+  writeFileSync(file, small);
+  checkBuild(root);
+  writeFileSync(
+    file,
+    small + "," + Array.from({ length: 5000 }, (_, i) => i + 5000).join(","),
+  );
+  expect(() => checkBuild(root, keep)).toThrow(/Worker exceeds 15 KiB/);
+  expect(keep).toHaveBeenCalledTimes(2);
+});

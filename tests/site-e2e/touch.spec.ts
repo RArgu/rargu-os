@@ -49,6 +49,7 @@ test.beforeEach(async ({ page, isMobile }) => {
       const area = document.querySelector<HTMLElement>(
         '[data-win="castlesiege"] .demo-area',
       )!;
+      delete area.dataset.app;
       area.dataset.live = "";
       const frame = document.createElement("iframe");
       frame.title = "Pointer counter";

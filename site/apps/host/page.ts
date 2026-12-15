@@ -122,6 +122,10 @@ export async function start(
     });
     if (embedded) {
       input(post, signal);
+      window.addEventListener("keydown", () => html.classList.remove("quiet"), {
+        capture: true,
+        signal,
+      });
       window.addEventListener(
         "message",
         ({ source, origin, data }: MessageEvent<SheetMessage>) => {
@@ -130,10 +134,16 @@ export async function start(
             inView = data.seen;
             visibility();
           }
-          if (data?.type === "focus" && !document.querySelector("dialog[open]"))
+          if (
+            data?.type === "focus" &&
+            !document.querySelector("dialog[open]")
+          ) {
+            // A start by pointer shows no focus ring until the first key.
+            html.classList.toggle("quiet", data.pointer === true);
             area
               .querySelector<HTMLElement>("[data-app-focus]")
               ?.focus({ preventScroll: true });
+          }
         },
         { signal },
       );

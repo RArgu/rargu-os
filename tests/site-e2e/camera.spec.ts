@@ -392,8 +392,11 @@ test("R6.b, R6.d, R7.a a pan on a still becomes a pinch without layout reads", a
   await openSheet(page);
   const touch = await touchAt(page, 270);
   expect(
-    await page.evaluate(() => document.elementFromPoint(100, 270)?.tagName),
-  ).toBe("IMG");
+    // 019 R9: CastleSiege's still lies under its "Tap to start" control.
+    await page.evaluate(
+      () => !!document.elementFromPoint(100, 270)?.closest(".demo-area"),
+    ),
+  ).toBe(true);
   const start = await camera(page);
   const reads = await countReads(page);
   await touch("touchStart", 100);

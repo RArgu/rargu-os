@@ -8,7 +8,8 @@ export type AppMessage =
   | { type: "title"; title: string }
   | { type: "closed"; file?: { name: string; bytes: Uint8Array } };
 
-export type SheetMessage = { type: "seen"; seen: boolean } | { type: "focus" };
+export type SheetMessage =
+  { type: "seen"; seen: boolean } | { type: "focus"; pointer: boolean };
 
 export function appMessage(
   { origin, source, data }: MessageEvent,

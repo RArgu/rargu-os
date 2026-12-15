@@ -490,13 +490,19 @@ html.sheet,
 .app-state a {
   max-width: 100%;
 }
+/* Start sits directly on the still. Loading and errors keep their box. */
+.app-state:has(span:empty) {
+  background: transparent;
+  border: 0;
+}
+.app-state:has(span:empty) a {
+  background: var(--win-bg);
+}
 /* The full still starts the app. Keep a saved download above the hit area. */
 .app-state:has(.start:not([hidden])) {
   width: 100%;
   height: 100%;
   justify-content: center;
-  background: transparent;
-  border: 0;
 }
 .app-state .start::after {
   content: "";
@@ -505,7 +511,6 @@ html.sheet,
 }
 .app-state .start ~ a {
   position: relative;
-  background: var(--win-bg);
 }
 .demo-ready .app-state,
 .app-state span:empty {

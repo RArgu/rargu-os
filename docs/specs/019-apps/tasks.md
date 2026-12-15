@@ -32,7 +32,7 @@ the old `npm run e2e` when shared files changed. **Every report** has the form o
 - [x] **T5** Music and the pause (R2 for Music, R6)
   - Acceptance: the Music cases of R2.b, R4.a (demo song), R6.a, R7.a, WAV limit 90 s
   - Files: `site/apps/music/*`, `site/apps/host/*`, `tests/site-e2e/music.spec.ts`
-- [ ] **T6** CastleSiege with the bot Worker and Close (R2, R6, R7, R13 for CastleSiege)
+- [x] **T6** CastleSiege with the bot Worker and Close (R2, R6, R7, R13 for CastleSiege)
   - Acceptance: R2.c, R6.a (theme, victory, animation), R7.a, R12.a (level menu), R13.a, no rules items
   - Files: `site/apps/castlesiege/*`, `tests/unit/site/bot-worker.test.ts`, `tests/site-e2e/castlesiege.spec.ts`
 - [ ] **T7** All apps together (R3.a, R9, R10, R11, R15, Go/no-go 1 to 3)

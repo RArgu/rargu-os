@@ -328,6 +328,7 @@ test("R14.d the same live iframe loads once and retains its value", async ({
       const area = document.querySelector<HTMLElement>(
         '[data-win="castlesiege"] .demo-area',
       )!;
+      delete area.dataset.app;
       area.dataset.live = "";
       const frame = document.createElement("iframe");
       frame.title = "Live notes";
@@ -389,10 +390,14 @@ test("R14.e, R15.a a named modal traps Tab, blocks sheet input and restores by E
         els.every((el) => el.closest("[inert]")),
       ),
     ).toBe(true);
+    const link = win.locator("a");
+    const start = win.locator(".app-state button");
     for (const key of ["Tab", "Shift+Tab"]) {
-      for (let i = 0; i < 6; i++) {
+      const order =
+        key === "Tab" ? [link, start, button] : [start, link, button];
+      for (const stop of [...order, ...order]) {
         await page.keyboard.press(key);
-        await expect(i % 2 ? button : win.locator("a")).toBeFocused();
+        await expect(stop).toBeFocused();
       }
     }
     for (const key of ["ArrowRight", "+", "Alt+ArrowLeft", "Home"])
