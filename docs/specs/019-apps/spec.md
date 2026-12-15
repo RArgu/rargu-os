@@ -1,6 +1,7 @@
 # 019: The apps on their own pages (rebuild, part 3 of 4)
 
-**Status:** Critiqued 2026-12-14 (Codex, 18 findings: 15 accepted, 3 partly) · **Owner approval:** pending ·
+**Status:** Implementing · critiqued 2026-12-14 (Codex, 18 findings: 15 accepted, 3 partly) ·
+**Owner approval:** 2026-12-14 ·
 **Gates needed:** none for the build. G-push stays with the owner. 019 has no deploy.
 **Related:** [spec 017](../017-new-sheet/spec.md) (R13 live areas, R14 Expand); [spec 018](../018-live-demos/spec.md)
 (Done, merged `08bdf81`); [feature inventory](../../rebuild/feature-inventory.md) rows D4, N5, P3, P4, A1 to A8, W13;
@@ -188,8 +189,8 @@ The e2e tests run on a fresh `site:build`, in Chromium, Firefox and WebKit for e
    019 takes "seen" out of it into a shared function, so there is one rule.
 5. **Live areas.** `live.ts` works from the current iframe, not from a list made at startup. `live.ts` and `expand.ts`
    stop adding key listeners inside iframes; they act on the `leave` message. The scale for a narrow view is one CSS
-   transform on the iframe. On a touch screen the cover is the start control: its text is "Tap to start" before the start and "Tap to
-   use" after it.
+   transform on the iframe. On a touch screen the cover is the start control: its text is "Tap to start" before the
+   start and "Tap to use" after it.
 6. **Bot in a Worker.** `new Worker(new URL("./bot-worker.ts", import.meta.url), { type: "module" })`, which Vite
    bundles with no plugin. `think()` stays as it is. Stopping a search ends the Worker.
 7. **Pause.** Each app page has one `AudioContext` (the Tracker engine's). `seen: false` suspends it and stops the
@@ -263,4 +264,6 @@ The S22+ frame gate and the owner's phone trial run in spec 020, with the apps i
 
 ## Approval record
 
-Pending.
+2026-12-14 — the owner: "Approve spec 019". Scope: the whole spec, R1 to R17, as critiqued, with its four visible
+changes: no app starts by itself; sound pauses when the app is not seen; CastleSiege has Close and settings start fresh
+after a Close; an expanded app on a phone keeps the desktop layout, scaled to the width. Push and deploy are not included.
