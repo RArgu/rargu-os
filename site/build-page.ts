@@ -181,12 +181,24 @@ const columns = ["URL keywords", "static sim.", "adaptive sim.", "LLM judge"]
   )
   .join("");
 
+// 018 R1: the still and the live element share a description before, during and after mount.
+const descriptions: Record<string, { id: string; text: string }> = {
+  instacad: {
+    id: "ic-desc",
+    text: "The chat asks for a small rover: a chassis, four wheels, two axles, a bumper, a battery and a motor, with the battery and the motor bought. The agent writes rover.py, runs it (10 parts, all valid closed solids) and runs the print checks: 8 printed parts fit the bed, the battery and the motor stay out of the print. In the viewer the visitor picks the top face of the chassis and asks to make it 20 mm longer. The agent reads the pick with get_selection and sets chassis_length from 100 to 120 mm; the viewer shows the longer chassis and a new history entry.",
+  },
+  insider: {
+    id: "ins-sum",
+    text: "Simulated price chart over 160 hours. The price is 21¢ at hour 0 and 23¢ at hour 117. The spike starts at hour 118: 84¢ by hour 123, 88¢ at hour 159. 4 trades flagged: $20k or more in the 14 hours before the spike.",
+  },
+};
+
 const demos: Record<string, { body: string; footer: string; action?: string }> =
   {
     castlewars: {
       body: `<div class="cw">
         <div class="tb"><div class="cw-tabs" role="group" aria-label="Animation">${animations}</div><button type="button" class="cw-pause">pause</button></div>
-        <div class="cw-stage"><canvas width="560" height="250" aria-label="Castle Wars unit animations"></canvas><div class="cw-state"><span role="status">Animations need JavaScript.</span> <button type="button" class="cw-retry" hidden>Retry</button></div></div>
+        <div class="cw-stage"><canvas width="560" height="250" aria-label="Castle Wars unit animations"></canvas><div class="cw-state" role="status">Loading units…</div></div>
         <p class="cw-units">Top row: swordsman, spearman, hammerman · bottom row: archer, knight, wizard</p>
       </div>`,
       footer:
@@ -204,8 +216,7 @@ const demos: Record<string, { body: string; footer: string; action?: string }> =
     instacad: {
       body: `<div class="ic-demo">
         <div class="ic-stage">
-          <video muted playsinline preload="none" width="1280" height="720" data-poster="/media/instacad-poster.webp" data-webm="/media/instacad-demo.webm" data-mp4="/media/instacad-demo.mp4" aria-label="Recording: an agent builds a 10-part rover in InstaCAD, runs print checks, and makes the picked chassis face 20 mm longer" aria-describedby="ic-cap ic-desc"></video>
-          <p class="sr" id="ic-desc">The chat asks for a small rover: a chassis, four wheels, two axles, a bumper, a battery and a motor, with the battery and the motor bought. The agent writes rover.py, runs it (10 parts, all valid closed solids) and runs the print checks: 8 printed parts fit the bed, the battery and the motor stay out of the print. In the viewer the visitor picks the top face of the chassis and asks to make it 20 mm longer. The agent reads the pick with get_selection and sets chassis_length from 100 to 120 mm; the viewer shows the longer chassis and a new history entry.</p>
+          <video tabindex="-1" muted playsinline preload="none" width="1280" height="720" data-poster="/media/instacad-poster.webp" data-webm="/media/instacad-demo.webm" data-mp4="/media/instacad-demo.mp4" aria-label="Recording: an agent builds a 10-part rover in InstaCAD, runs print checks, and makes the picked chassis face 20 mm longer" aria-describedby="ic-cap ic-desc"></video>
           <p class="ic-state" role="status">The recording needs JavaScript.</p>
         </div>
         <div class="tb"><button type="button" class="ic-run" hidden><span aria-hidden="true">▶</span> Run the agent</button><span class="ic-cap" id="ic-cap">Reenacted chat · real InstaCAD viewer · no sound</span></div>
@@ -230,7 +241,6 @@ const demos: Record<string, { body: string; footer: string; action?: string }> =
       body: `<div class="ins-demo">
         <div class="ins">
           <canvas width="900" height="420" role="img" aria-label="Price chart of an invented market, with its trades" aria-describedby="ins-sum"></canvas>
-          <p class="sr" id="ins-sum">Simulated price chart over 160 hours. The price is 21¢ at hour 0 and 23¢ at hour 117. The spike starts at hour 118: 84¢ by hour 123, 88¢ at hour 159. 4 trades flagged: $20k or more in the 14 hours before the spike.</p>
           <div class="flags">
             <span class="note" hidden>Wallets that bought big before the spike show up here.</span>
             <div><b>W-VXPY</b><br>$40k · 14h before</div><div><b>W-YSYL</b><br>$58k · 8h before</div>
@@ -264,6 +274,11 @@ function windows(list: Project[], tints: Tints) {
       ? `<span class="t">${esc(bar)}</span>`
       : `<h2 class="t" id="${id}-title" aria-label="${name}">${esc(bar)}</h2>`;
     const demo = demos[id];
+    const desc = descriptions[id];
+    const describedBy = desc ? ` aria-describedby="${desc.id}"` : "";
+    const description = desc
+      ? `<p class="sr" id="${desc.id}">${esc(desc.text)}</p>`
+      : "";
     const entry = demoEntries.find((e) => e.id === id);
     const urls = entry
       ? ` data-js="/${entry.js}" data-css="/${entry.css}"`
@@ -278,7 +293,7 @@ function windows(list: Project[], tints: Tints) {
       </div>`;
     return `<section class="sheet-win" data-win="${id}" tabindex="0" role="region" aria-labelledby="${id}-title" style="--x:${x}px;--y:${y}px;--w:${w}px;--h:${h}px">
       ${header}${details}
-      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"></picture>${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
+      <div class="demo-area"><picture><source srcset="/stills/${id}-dark.jpg" media="(prefers-color-scheme: dark)"><img src="/stills/${id}.jpg" width="${w - 4}" height="${demoH}" loading="lazy" alt="${esc(alt)}"${describedBy}></picture>${description}${demo ? `<template${urls}>${demo.body}</template>` : ""}</div>
       ${demo ? `<div class="wfoot">${demo.footer}</div>` : ""}
     </section>`;
   }).join("\n");

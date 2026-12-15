@@ -1,6 +1,8 @@
 import { crawl, precision, ROW_CAP, type Page } from "./crawler-data.ts";
 import type { Demo } from "./index.ts";
-import { REDUCE, reduced } from "./motion.ts";
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const reduced = () => matchMedia(REDUCE).matches;
 
 const STEP_MS = 700;
 const PREFILL = 10;

@@ -9,7 +9,8 @@
   display: none;
 }
 .demo-area:not(.demo-ready):has(> .cw) > picture img {
-  width: auto;
+  /* Keep the still's aspect ratio before the offscreen image loads. */
+  width: calc(var(--w) - 4px);
   height: auto;
   max-width: 100%;
   max-height: 100%;
@@ -64,12 +65,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   font-family: var(--font-display);
   font-size: 17px;
 }
-.cw-state[hidden],
-.cw-state [hidden] {
+.cw-state[hidden] {
   display: none;
 }
 .cw-units {

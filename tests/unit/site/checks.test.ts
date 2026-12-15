@@ -88,7 +88,7 @@ it("counts each initial file once, including static imports and preloads", () =>
   expect(existsSync(join(dir, "index.html"))).toBe(true);
 });
 
-it("018 R3, R8 links the lazy entries without adding static requests", () => {
+function demoBuild() {
   const index = join(dir, "index.html");
   const manifest = join(dir, "manifest.json");
   const entries: Record<string, { file: string }> = {};
@@ -102,6 +102,21 @@ it("018 R3, R8 links the lazy entries without adding static requests", () => {
   writeFileSync(index, buildPage().replace("/src/main.ts", "/assets/main.js"));
   const main = "export {};";
   writeFileSync(join(dir, "assets/main.js"), main);
+  return { index, manifest, main };
+}
+
+it("018 R3.c rejects a built demo that statically imports another chunk", () => {
+  demoBuild();
+  writeFileSync(
+    join(dir, "assets/castlewars-hash.js"),
+    'import "./motion.js";',
+  );
+  expect(() => checkBuild(root)).toThrow(/castlewars-hash\.js.*motion\.js/);
+  expect(existsSync(dir)).toBe(false);
+});
+
+it("018 R3, R8 links the lazy entries without adding static requests", () => {
+  const { index, manifest, main } = demoBuild();
   checkBuild(root);
   const html = readFileSync(index, "utf8");
   for (const { id } of demoEntries)

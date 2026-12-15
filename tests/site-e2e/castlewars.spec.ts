@@ -81,9 +81,10 @@ async function project(page: Page) {
 
 async function open(page: Page, where: "far" | "project" = "project") {
   const requests: string[] = [];
-  page.on("request", (request) =>
-    requests.push(new URL(request.url()).pathname),
-  );
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    requests.push(url.pathname + url.search);
+  });
   const start = Date.UTC(2026, 11, 14);
   await page.clock.install({ time: start });
   await page.clock.pauseAt(start + 1000);
@@ -375,10 +376,12 @@ test("018 R3.a a late stylesheet and a held PNG leave the start view usable", as
     await css;
     await route.continue();
   });
-  await page.route(knight, async (route) => {
-    await image;
-    await route.continue();
-  });
+  // At 761 px the window starts offscreen and the lazy still can arrive after the demo.
+  for (const path of [knight, "**/stills/castlewars*.jpg"])
+    await page.route(path, async (route) => {
+      await image;
+      await route.continue();
+    });
   const script = page.waitForEvent(
     "requestfinished",
     (r) => r.resourceType() === "script",
@@ -440,7 +443,7 @@ test("018 R3.b the still and real controls remain until all six sheets decode", 
 });
 
 // 005 R5.a, line 551. Check this demo's cadence independently of other demo timers.
-test("018 R3 one failed sheet shows Retry and only that sheet loads again", async ({
+test("018 R3 one failed sheet keeps the still and the frame retries the demo once", async ({
   page,
   errors,
 }) => {
@@ -452,10 +455,12 @@ test("018 R3 one failed sheet shows Retry and only that sheet loads again", asyn
   const requests = await open(page);
   const target = win(page);
   const retry = button(page, "Retry");
-  await expect(target.locator(".demo-ready .cw-state")).toBeVisible();
-  await expect(target.getByRole("status")).toHaveText(
-    "Couldn't load the units.",
-  );
+  const still = target.locator("picture img");
+  const error = target.locator(".demo-state [role=status]");
+  await expect(error).toHaveText("Couldn’t load the demo.");
+  await expect(error).toBeVisible();
+  await expect(target.locator(".demo-ready, .cw")).toHaveCount(0);
+  await expect(still).toBeVisible();
   await expect(retry).toBeVisible();
   const before = await camera(page);
   await page.locator("#zIn").click();
@@ -464,17 +469,34 @@ test("018 R3 one failed sheet shows Retry and only that sheet loads again", asyn
   expect(await drawn(page)).toBe(0);
   await project(page);
   await page.clock.runFor(32);
+  // Count the second set of decodes even if the browser reuses successful responses.
+  const decoded = await page.evaluateHandle(() => {
+    const paths: string[] = [];
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = function () {
+      const path = new URL(this.src).pathname;
+      if (path.startsWith("/castlewars/")) paths.push(path);
+      return decode.call(this);
+    };
+    return paths;
+  });
   await retry.focus();
   await page.keyboard.press("Enter");
   await loaded(page);
   await expect(retry).toBeHidden();
-  await expect(button(page, "idle")).toBeFocused();
-  expect(sprites(requests).sort()).toEqual(
-    [...pngs, "/castlewars/knight.png"].sort(),
+  await expect(still).toBeHidden();
+  await expect(target).toBeFocused();
+  expect((await decoded.jsonValue()).sort()).toEqual([...pngs].sort());
+  expect([...new Set(sprites(requests))].sort()).toEqual([...pngs].sort());
+  expect(requests.filter((p) => p === "/castlewars/knight.png")).toHaveLength(
+    2,
   );
-  for (const path of await urls(page))
+  for (const path of await urls(page)) {
     expect(requests.filter((p) => p === path)).toHaveLength(1);
+    expect(requests.filter((p) => p === path + "?retry=1")).toHaveLength(1);
+  }
   expect(await drawn(page)).toBe(6);
+  await firstFrames(page, "idle");
   await page.clock.runFor(1600);
   const log = await draws(page);
   for (const unit of units) {

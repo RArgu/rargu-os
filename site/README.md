@@ -34,8 +34,7 @@ does nothing.
 
 ## Where they live
 
-- Code and CSS: `site/src/demos/<id>.ts` and `<id>.css`. Shared helpers: `index.ts` (the frame), `motion.ts`
-  (reduced motion), `demos.css`.
+- Each demo has `site/src/demos/<id>.ts` and `<id>.css`. The frame lives in `index.ts`.
 - Markup: the `demos` table in `site/build-page.ts`. The still stays the first child of `.demo-area`; the demo's
   markup is in a `<template>` until the demo loads.
 - Assets: `site/public/castlewars/` (sprite sheets) and `site/public/media/` (InstaCAD poster and video).
@@ -55,9 +54,10 @@ does nothing.
 ## Add a demo
 
 1. Add its markup to the `demos` table in `site/build-page.ts`, and its id to `site/demo-entries.ts`.
-2. Write `site/src/demos/<id>.ts` with `mount(area, ctx)` (resolve when the demo is ready), `show(seen)` and
+2. Write `site/src/demos/<id>.ts` with `mount(area)` (resolve when the demo is ready), `show(seen)` and
    `unmount()`, and `<id>.css`.
-3. Follow reduced motion with `motion.ts`. No browser storage, no request to another host (G-net, `AGENTS.md`).
+3. Check reduced motion in each demo. Keep each built entry free of static imports so Retry can reload it.
+   No browser storage, no request to another host (G-net, `AGENTS.md`).
 
 ## Castle Wars frames
 

@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { crc32 } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 import { format } from "prettier";
 
 const units = [
@@ -91,7 +91,7 @@ function readUnit(site: string, unit: string) {
       `${image}: ${width}x${height}, expected ${w * frames.length}x${h} from ${file}`,
     );
   // 018 R2: a truncated sheet can still have a valid header.
-  let hasPixels = false;
+  const pixels: Buffer[] = [];
   for (let pos = 8; pos + 12 <= png.length;) {
     const length = png.readUInt32BE(pos);
     const type = png.toString("ascii", pos + 4, pos + 8);
@@ -101,10 +101,21 @@ function readUnit(site: string, unit: string) {
       crc32(png.subarray(pos + 4, end)) !== png.readUInt32BE(end)
     )
       throw new Error(`${image}: corrupt PNG chunk ${type}`);
+    if (type === "IDAT" && length) pixels.push(png.subarray(pos + 8, end));
     pos = end + 4;
-    if (type === "IDAT" && length) hasPixels = true;
-    if (type === "IEND" && !length && hasPixels && pos === png.length)
+    if (type === "IEND" && !length && pixels.length && pos === png.length) {
+      // Aseprite exports non-interlaced 8-bit indices and one filter byte per row.
+      const size = (width + 1) * height;
+      try {
+        const rows = inflateSync(Buffer.concat(pixels), {
+          maxOutputLength: size,
+        });
+        if (rows.length !== size) throw new Error("Wrong scanline length");
+      } catch (cause) {
+        throw new Error(`${image}: invalid PNG pixels`, { cause });
+      }
       return { w, h, tags, durations, src };
+    }
   }
   throw new Error(`${image}: incomplete PNG`);
 }

@@ -22,12 +22,12 @@
   border: 2px solid var(--outline);
 }
 /* 018 R6: leave room for the commands and Run in wide popovers. */
-[popover] .pent {
+[aria-modal] .pent {
   flex-shrink: 1;
   min-height: 0;
   grid-template-rows: minmax(0, 1fr);
 }
-[popover] .pent canvas {
+[aria-modal] .pent canvas {
   max-height: calc(100% - 4px);
   object-fit: contain;
 }
@@ -66,6 +66,8 @@
 /* 005 R6: keep room for all five lines. */
 .pent-demo .cmd {
   flex: none;
+  display: flex;
+  flex-direction: column-reverse;
   height: calc(5 * 1.55em + 16px);
   overflow-y: auto;
   font-family: var(--font-mono);
@@ -77,6 +79,11 @@
   margin-top: 10px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* 018 R4: leave spare space below the text. Wrapped commands scroll from the bottom. */
+.pent-demo .cmd::before {
+  content: "";
+  flex: 1;
 }
 .pent-demo .tb {
   flex: none;
@@ -106,14 +113,6 @@
 .pent-demo .sketch {
   font-size: 13px;
   color: var(--ink-dim);
-}
-.pent-demo .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 [data-win="pentimento"] .wfoot {
   flex: none;

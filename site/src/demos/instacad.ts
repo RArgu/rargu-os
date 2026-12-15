@@ -1,5 +1,6 @@
 import type { Demo } from "./index.ts";
-import { REDUCE } from "./motion.ts";
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
 
 type State = "idle" | "playing" | "paused" | "ended" | "error";
 const LABEL: Record<State, [string, string]> = {

@@ -73,7 +73,7 @@ export function windows(boxes: Win[], sheet: Sheet, signal: AbortSignal) {
       el &&
       el !== win.el &&
       win.el.contains(el) &&
-      !win.el.hasAttribute("popover")
+      !win.el.hasAttribute("aria-modal")
     ) {
       const outer = win.el.getBoundingClientRect();
       const r = el.getBoundingClientRect();

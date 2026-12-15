@@ -158,10 +158,10 @@ function start(signal: AbortSignal) {
 
   // R7, R2-2: cache control boxes in sheet pixels for keyboard moves.
   function cacheControls({ el, controls, w }: Win) {
-    if (el.hasAttribute("popover")) return;
+    controls.clear();
+    if (el.hasAttribute("aria-modal")) return;
     const outer = el.getBoundingClientRect();
     const scale = w / outer.width;
-    controls.clear();
     for (const control of el.querySelectorAll("button, a, [tabindex]")) {
       const r = control.getBoundingClientRect();
       controls.set(control, {

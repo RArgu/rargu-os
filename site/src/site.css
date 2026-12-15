@@ -219,6 +219,10 @@ html.sheet,
   box-shadow: 5px 5px 0 var(--shadow);
 }
 .sheet .sheet-win {
+  /* Keep the sheet box while a closed popover awaits its toggle event. */
+  display: block;
+  padding: 0;
+  color: inherit;
   position: absolute;
   margin: 0;
   left: 0;
@@ -417,6 +421,16 @@ html.sheet,
 .demo-area {
   position: relative;
 }
+.demo-area .sr {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .demo-body {
   position: absolute;
   inset: 0;
@@ -484,12 +498,18 @@ html.sheet,
   pointer-events: none;
 }
 
+/* 018 R1: let the Crawler still absorb differences in text height above the footer. */
+.sheet [data-win="crawler"] {
+  display: flex;
+  flex-direction: column;
+}
+
 /* R14: the same window leaves the camera's coordinate system in the top layer. */
-.sheet .sheet-win[popover],
-.sheet .sheet-win[popover] :focus {
+.sheet .sheet-win[aria-modal],
+.sheet .sheet-win[aria-modal] :focus {
   --ring: 2px !important; /* Override the focused element's inline zoom width. */
 }
-.sheet .sheet-win[popover] {
+.sheet .sheet-win[aria-modal] {
   --bar-zoom: 1;
   position: fixed;
   inset: 0;
@@ -506,28 +526,30 @@ html.sheet,
   overflow: auto;
   overscroll-behavior: contain;
 }
-.sheet-win[popover] .bar {
+.sheet-win[aria-modal] .bar {
   position: sticky;
   top: 0;
   z-index: 2;
   flex: none;
   cursor: auto;
 }
-.sheet-win[popover] .t {
+.sheet-win[aria-modal] .t {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* D8: the popover state selects the icon in the same frame as the label. */
-.sheet-win:not([popover]) .bar .restore,
-.sheet-win[popover] .bar :is(.grip, .home, .maximize) {
+/* D8: the modal state selects the icon in the same frame as the label. */
+.sheet-win:not([aria-modal]) .bar .restore,
+.sheet-win[aria-modal] .bar :is(.grip, .home, .maximize) {
   display: none;
 }
-.sheet-win[popover] .demo-area {
+.sheet [data-win="crawler"] .demo-area,
+.sheet-win[aria-modal] .demo-area {
   flex: 1;
   min-height: 120px;
 }
-.sheet-win[popover] .demo-area :is(picture, img) {
+.sheet [data-win="crawler"] .demo-area :is(picture, img),
+.sheet-win[aria-modal] .demo-area :is(picture, img) {
   height: 100%;
   object-fit: contain;
 }
@@ -569,7 +591,7 @@ html.sheet,
   .resizing {
     view-transition-name: win-small;
   }
-  .resizing[popover] {
+  .resizing[aria-modal] {
     view-transition-name: win-big;
   }
   ::view-transition-old(win-small),

@@ -15,7 +15,7 @@ function stops(root: ParentNode): HTMLElement[] {
       el.tabIndex < 0 ||
       el.matches(":disabled") ||
       el.closest("[inert]") ||
-      !el.getClientRects().length
+      !el.checkVisibility({ visibilityProperty: true })
     )
       return [];
     if (el instanceof HTMLIFrameElement && el.contentDocument)
@@ -85,8 +85,17 @@ export function expand(
         el.popover = "manual";
         el.showPopover();
       } else {
-        if (el.popover) el.hidePopover();
-        el.removeAttribute("popover");
+        // Firefox drops the queued close toggle if we remove popover immediately.
+        if (el.matches(":popover-open")) {
+          el.addEventListener(
+            "toggle",
+            () => {
+              if (!el.matches(":popover-open")) el.removeAttribute("popover");
+            },
+            { once: true },
+          );
+          el.hidePopover();
+        }
         el.removeAttribute("aria-modal");
       }
       button.setAttribute(

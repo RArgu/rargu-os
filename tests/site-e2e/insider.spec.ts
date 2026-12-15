@@ -248,7 +248,7 @@ test("018 R1, R9 the chart has its summary and a native Replay in the bar with E
     name: "Price chart of an invented market, with its trades",
   });
   await expect(canvas).toHaveAttribute("aria-describedby", "ins-sum");
-  await expect(win.locator("canvas + #ins-sum")).toHaveText(
+  await expect(canvas).toHaveAccessibleDescription(
     "Simulated price chart over 160 hours. The price is 21¢ at hour 0 and 23¢ at hour 117. The spike starts at hour 118: 84¢ by hour 123, 88¢ at hour 159. 4 trades flagged: $20k or more in the 14 hours before the spike.",
   );
   const b = replay(win);
@@ -604,6 +604,9 @@ test.describe("without JavaScript", () => {
     await expect(win.locator("picture img")).toHaveAttribute(
       "alt",
       /simulated price spike and lists four wallets/,
+    );
+    await expect(win.locator("picture img")).toHaveAccessibleDescription(
+      /160 hours.*hour 118.*4 trades flagged: \$20k or more in the 14 hours before the spike/,
     );
     await expect(win.locator(".wfoot")).toContainText("dot size = trade size");
     await expect(win.locator(".ins-replay, canvas")).toHaveCount(0);

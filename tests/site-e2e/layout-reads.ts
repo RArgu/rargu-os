@@ -13,8 +13,14 @@ export async function countReads(page: Page) {
       for (const [name, descriptor] of Object.entries(
         Object.getOwnPropertyDescriptors(proto),
       )) {
-        const { get, value } = descriptor;
+        const { get, set, value }: PropertyDescriptor = descriptor;
         if (get && /^(offset|client|scroll)/.test(name)) {
+          if (set && (name === "scrollTop" || name === "scrollLeft")) {
+            descriptor.set = function (offset: number) {
+              reads.push(name + " setter");
+              set.call(this, offset);
+            };
+          }
           Object.defineProperty(proto, name, {
             ...descriptor,
             get() {
@@ -40,7 +46,14 @@ export async function countReads(page: Page) {
     void el.offsetWidth;
     void el.clientWidth;
     void el.scrollTop;
-    if (reads.length < 5) throw new Error("Incomplete layout counters");
+    el.scrollTop = 0;
+    el.scrollLeft = 0;
+    if (
+      reads.length < 7 ||
+      !reads.includes("scrollTop setter") ||
+      !reads.includes("scrollLeft setter")
+    )
+      throw new Error("Incomplete layout counters");
     reads.length = 0;
     return reads;
   });

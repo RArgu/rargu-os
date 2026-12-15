@@ -1,6 +1,8 @@
 import FRAMES from "./castlewars-frames.ts";
 import type { Demo } from "./index.ts";
-import { REDUCE, reduced } from "./motion.ts";
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const reduced = () => matchMedia(REDUCE).matches;
 
 const SCALE = 2;
 type Animation = keyof Sprite["frames"]["tags"];
@@ -109,36 +111,6 @@ function choose(a: Animation): void {
   sync();
 }
 
-// 005 R5: settle all six so Retry can keep each successful decode.
-async function load(signal: AbortSignal) {
-  const state = root!.querySelector<HTMLElement>(".cw-state")!;
-  const retry = state.querySelector<HTMLButtonElement>(".cw-retry")!;
-  state.hidden = false;
-  state.querySelector("[role=status]")!.textContent = "Loading units…";
-  retry.hidden = true;
-  await Promise.allSettled(
-    units
-      .filter((u) => !u.img)
-      .map(async (u) => {
-        const img = new Image();
-        img.src = u.frames.src;
-        await img.decode();
-        if (!signal.aborted) u.img = img;
-      }),
-  );
-  if (signal.aborted) return;
-  if (units.some((u) => !u.img)) {
-    state.querySelector("[role=status]")!.textContent =
-      "Couldn't load the units.";
-    retry.hidden = false;
-    return;
-  }
-  state.hidden = true;
-  ready = true;
-  draw();
-  sync();
-}
-
 export const mount: Demo["mount"] = async (el) => {
   if (root) return;
   root = el;
@@ -161,17 +133,6 @@ export const mount: Demo["mount"] = async (el) => {
     },
     { signal },
   );
-  const retry = el.querySelector<HTMLElement>(".cw-retry")!;
-  retry.addEventListener(
-    "click",
-    () => {
-      // the button hides while loading: the focus goes to the animation
-      if (document.activeElement === retry)
-        el.querySelector<HTMLElement>('[aria-pressed="true"]')!.focus();
-      void load(signal);
-    },
-    { signal },
-  );
   // 018 R7: rewind even when paused or off screen.
   matchMedia(REDUCE).addEventListener(
     "change",
@@ -185,7 +146,19 @@ export const mount: Demo["mount"] = async (el) => {
     { signal },
   );
   choose("idle");
-  await load(signal);
+  // 018 R3: a failed decode rejects mount so the frame keeps the still and offers Retry.
+  await Promise.all(
+    units.map(async (u) => {
+      const img = new Image();
+      img.src = u.frames.src;
+      await img.decode();
+      if (!signal.aborted) u.img = img;
+    }),
+  );
+  if (signal.aborted) return;
+  el.querySelector<HTMLElement>(".cw-state")!.hidden = true;
+  ready = true;
+  draw();
 };
 
 export function show(visible: boolean): void {

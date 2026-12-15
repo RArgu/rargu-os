@@ -1,5 +1,7 @@
 import type { Demo } from "./index.ts";
-import { REDUCE, reduced } from "./motion.ts";
+
+const REDUCE = "(prefers-reduced-motion: reduce)";
+const reduced = () => matchMedia(REDUCE).matches;
 
 const STEP = 550; // ms between lines, as in the mock
 const FONT = "bold 38px 'Instrument Sans', sans-serif";
@@ -80,8 +82,6 @@ export const mount: Demo["mount"] = async (el) => {
 
   function line() {
     cmd.textContent += `\n${LINES[next]}`;
-    // 018 R4: the browser clamps the offset if the commands wrap.
-    cmd.scrollTop = Number.MAX_SAFE_INTEGER;
     if (next === 1) {
       draw(c, true);
       list.prepend(layer("Text: SUMMER SALE", true));

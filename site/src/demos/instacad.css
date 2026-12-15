@@ -65,26 +65,18 @@
   font-size: 13px;
   color: var(--ink-dim);
 }
-.ic-demo .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 [data-win="instacad"] .wfoot {
   flex: none;
 }
 /* 018 R6: the absolute demo body already fills the remaining space. */
-.sheet-win[popover] .ic-demo {
+.sheet-win[aria-modal] .ic-demo {
   overflow-y: auto;
 }
-.sheet-win[popover] .ic-stage {
+.sheet-win[aria-modal] .ic-stage {
   flex: 1 1 auto;
   min-height: 80px;
 }
-.sheet-win[popover] .ic-stage video {
+.sheet-win[aria-modal] .ic-stage video {
   height: 100%;
   aspect-ratio: auto;
 }

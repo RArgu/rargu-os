@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { crc32, deflateSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { checkFrames } from "../../../site/generate-castlewars.ts";
 import frames from "../../../site/src/demos/castlewars-frames.ts";
@@ -120,6 +121,35 @@ it("018 R2 rejects a corrupt PNG chunk", async () => {
     "wizard.png: corrupt PNG chunk IDAT",
   );
 });
+
+it.each(["corrupt", "short"])(
+  "018 R2 rejects %s pixels with a valid chunk checksum",
+  async (kind) => {
+    const image = readFileSync(png);
+    const idat = image.indexOf("IDAT");
+    const end = idat + 4 + image.readUInt32BE(idat - 4);
+    const data =
+      kind === "short" ? deflateSync(Buffer.alloc(1)) : Buffer.alloc(1);
+    const chunk = Buffer.concat([
+      image.subarray(idat - 4, idat + 4),
+      data,
+      Buffer.alloc(4),
+    ]);
+    chunk.writeUInt32BE(data.length);
+    chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
+    writeFileSync(
+      png,
+      Buffer.concat([
+        image.subarray(0, idat - 4),
+        chunk,
+        image.subarray(end + 4),
+      ]),
+    );
+    await expect(checkFrames(dir)).rejects.toThrow(
+      "wizard.png: invalid PNG pixels",
+    );
+  },
+);
 
 it.each([16, 20])(
   "018 R2.a checks the PNG dimension at byte %i",

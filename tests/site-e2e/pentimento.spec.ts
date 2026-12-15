@@ -67,6 +67,34 @@ test("018 R1 Run shows four commands in order, five lines without scrolling and 
   await atLine(win, 4);
 });
 
+test("018 R4 wrapped commands keep the newest line in view", async ({
+  page,
+}) => {
+  const win = await openDemo(page, "pentimento");
+  const cmd = log(win);
+  await cmd.evaluate((el) => (el.style.width = "24ch"));
+  await run(win).click();
+  for (let n = 1; n <= 4; n++) {
+    await page.clock.runFor(STEP);
+    await atLine(win, n);
+    const { overflow, visible } = await cmd.evaluate((el) => {
+      const range = document.createRange();
+      const text = el.firstChild!;
+      range.setStart(text, text.textContent!.length - 1);
+      range.setEndAfter(text);
+      const last = range.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return {
+        overflow: el.scrollHeight > el.clientHeight,
+        visible:
+          last.height > 0 && last.top >= box.top && last.bottom <= box.bottom,
+      };
+    });
+    expect(overflow).toBe(true);
+    expect(visible).toBe(true);
+  }
+});
+
 // 005 R6.a line 102, second press during extract.
 test("018 R1 a second Run cancels the previous run and resets the layers", async ({
   page,

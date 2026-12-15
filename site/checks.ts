@@ -23,6 +23,11 @@ function linkDemos(dir: string) {
         !existsSync(join(dir, asset))
       )
         throw new Error(`Missing demo entry: ${src}`);
+      // 018 R3.c: Retry changes only the entry URL, not its static imports.
+      if (key === "js") {
+        const [dep] = jsImports(readFileSync(join(dir, asset), "utf8"));
+        if (dep) throw new Error(`Demo entry ${asset} imports ${dep}`);
+      }
       html = html.replace(attr, `data-${key}="/${asset}"`);
     }
   }

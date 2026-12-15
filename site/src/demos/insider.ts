@@ -1,5 +1,4 @@
 import type { Demo } from "./index.ts";
-import { REDUCE } from "./motion.ts";
 import {
   flagged,
   HOURS,
@@ -9,6 +8,7 @@ import {
   SPIKE_LEN,
 } from "./insider-data.ts";
 
+const REDUCE = "(prefers-reduced-motion: reduce)";
 const HOUR = 20; // ms of play per market hour (mock: 0.9 h a frame at 60 fps)
 const TICK = 40; // ms between draws
 const GAP = 250; // ms between flagged entries, as in the mock

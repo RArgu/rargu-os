@@ -15,7 +15,7 @@ async function checkRequests(
   const dist = resolve(import.meta.dirname, "../../dist-site");
   const allowed = new Map([["/", "document"]]);
   for (const file of readdirSync(resolve(dist, "assets"))) {
-    if (/^(index|motion)-[\w-]+\.js$/.test(file))
+    if (/^index-[\w-]+\.js$/.test(file))
       allowed.set("/assets/" + file, "script");
     if (/^index-[\w-]+\.css$/.test(file))
       allowed.set("/assets/" + file, "stylesheet");

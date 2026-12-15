@@ -192,6 +192,30 @@ test("018 R3.b the still and footer stay in place through import and asynchronou
   expect(await geometry(target)).toEqual(before);
 });
 
+test("018 R6, R9 expanded Tab skips hidden controls until the first draw", async ({
+  page,
+}) => {
+  await open(page, ["instacad"], "instacad");
+  await go(page, "instacad");
+  const target = win(page, "instacad");
+  const restore = target.locator(".expand");
+  const link = target.locator(".meta a");
+  const run = target.locator(".ic-run");
+  await expect(target).toHaveAttribute("data-mounts", "1");
+  await restore.click();
+  await expect(target).toHaveAttribute("role", "dialog");
+  await expect(restore).toBeFocused();
+  await expect(run).toHaveCSS("visibility", "hidden");
+  for (const stop of [link, restore, link]) {
+    await page.keyboard.press("Tab");
+    await expect(stop).toBeFocused();
+  }
+  await target.locator(".demo-body").dispatchEvent("draw");
+  await expect(run).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(run).toBeFocused();
+});
+
 // Follows tests/e2e/host-load.spec.ts R12 (JS and stylesheet failures).
 for (const ext of ["js", "css"]) {
   test(`018 R3.c Retry after a failed ${ext} fetches both fresh URLs and mounts once`, async ({
@@ -457,19 +481,46 @@ test("018 R9 Alt + Down uses the ready control's cached box to avoid the minimap
   await expect(run).toBeVisible();
   await run.focus();
   await frame(page);
-  await run.evaluate(async (el) => {
+  const setup = await run.evaluate(async (el) => {
+    const vp = document.getElementById("vp")!;
+    vp.dispatchEvent(
+      new WheelEvent("wheel", { ctrlKey: true, deltaY: 100 * Math.log(4) }),
+    );
+    await new Promise(requestAnimationFrame);
     const button = el.getBoundingClientRect();
     const map = document.querySelector(".mapbox")!.getBoundingClientRect();
-    document.getElementById("vp")!.dispatchEvent(
+    vp.dispatchEvent(
       new WheelEvent("wheel", {
-        deltaX: button.right - map.left - 80,
-        deltaY: button.bottom - map.top + 4,
+        deltaX: button.left - map.left - 8,
+        deltaY: button.bottom - map.top + 3,
       }),
     );
     await new Promise(requestAnimationFrame);
+    const box = el.closest(".sheet-win")!.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const left =
+      document.getElementById("card")!.getBoundingClientRect().right + 24;
+    const step =
+      24 * new DOMMatrix(document.getElementById("world")!.style.transform).a;
+    return {
+      fits:
+        box.left >= left &&
+        box.right <= innerWidth &&
+        box.top >= 24 &&
+        box.bottom + step <= innerHeight,
+      centerClear: box.top + box.height / 2 + step < map.top,
+      crosses:
+        r.left < map.right &&
+        r.right > map.left &&
+        r.bottom <= map.top &&
+        r.bottom + step > map.top &&
+        r.top + step < map.bottom,
+    };
   });
+  expect(setup).toEqual({ fits: true, centerClear: true, crosses: true });
   await page.keyboard.press("Alt+ArrowDown");
   await frame(page);
+  await expect(win(page, "instacad")).toHaveCSS("translate", "2400px 104px");
   await expect(run).toBeFocused();
   expect(
     await run.evaluate((el) => {

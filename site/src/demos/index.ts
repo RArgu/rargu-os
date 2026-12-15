@@ -4,7 +4,7 @@ import type { Win } from "../windows.ts";
 
 export interface Demo {
   // 018 R3: resolve after the first usable frame, including image decode.
-  mount(area: HTMLElement, ctx: Pick<Sheet, "stop">): Promise<void>;
+  mount(area: HTMLElement): Promise<void>;
   show(seen: boolean): void;
   unmount(): void;
 }
@@ -34,7 +34,7 @@ export function demos(
 ) {
   let loaded = false;
   let expanded: Win | undefined;
-  const registry = new Map<string, () => void>();
+  const updates: (() => void)[] = [];
 
   for (const win of boxes) {
     const { el } = win;
@@ -76,7 +76,7 @@ export function demos(
         body.classList.add("demo-body");
         if (action) body.append(action);
         area.append(body);
-        await entry.mount(body, { stop: sheet.stop });
+        await entry.mount(body);
         if (signal.aborted) return entry.unmount();
         entry.show(seen);
         if (action) bar!.before(action);
@@ -119,7 +119,7 @@ export function demos(
     );
     signal.addEventListener("abort", () => demo?.unmount());
 
-    registry.set(el.dataset.win!, () => {
+    updates.push(() => {
       const {
         camera,
         view: { w, h },
@@ -141,9 +141,9 @@ export function demos(
   }
 
   function check() {
-    for (const update of registry.values()) update();
+    for (const update of updates) update();
   }
-  if (!registry.size) return;
+  if (!updates.length) return;
   // R3.a: let every load listener finish before requesting a chunk.
   const activate = () => {
     if (signal.aborted) return;
@@ -160,7 +160,7 @@ export function demos(
     win.el.addEventListener(
       "toggle",
       () => {
-        expanded = boxes.find(({ el }) => el.hasAttribute("popover"));
+        expanded = boxes.find(({ el }) => el.matches(":popover-open"));
         if (!expanded) refreshControls(win);
         check();
       },

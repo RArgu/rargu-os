@@ -507,8 +507,8 @@ test("R14.e Restore reveals a moved window after the start camera resizes", asyn
   await button.click();
   await expect(win).toHaveAttribute("role", "dialog");
   await page.setViewportSize({ width: 390, height: 844 });
-  await frame(page);
-  await frame(page);
+  // The test clock can run frames before the native resize reaches the sheet.
+  await expect(win).toHaveCSS("width", "390px");
   expect((await sheetState(page)).camera).not.toBe(start.camera);
   await page.keyboard.press("Escape");
   await expect(win).toHaveAttribute("role", "region");

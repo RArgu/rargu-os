@@ -53,14 +53,6 @@
   font-size: 13px;
   margin: 8px 0 0;
 }
-.ins-demo .sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 [data-win="insider"] .wfoot {
   flex: none;
 }
