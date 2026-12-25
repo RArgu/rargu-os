@@ -5,4 +5,4 @@
   `npm run e2e`, `npm run site:e2e`.
 - [x] **T3** One leak check for both sites and the command (R1, R3); `@live` tests. Verify: `npm test`; the new tests
   fail on the old output.
-- [ ] **T4** Codex review, push, `npm run deploy:live`, live check (all).
+- [x] **T4** Codex review, push, `npm run deploy:live`, live check (all).

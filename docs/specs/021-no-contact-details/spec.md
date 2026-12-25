@@ -1,6 +1,6 @@
 # 021: No email or phone number on the site, and the current resume
 
-**Status:** Implementing · critiqued 2026-12-24 (Codex, 5 findings, all accepted) · **Owner approval:** 2026-12-24 ("Approve spec 021") ·
+**Status:** Verified (live) 2026-12-24 (Worker `1f26a8e5`) · critiqued 2026-12-24 (Codex, 5 findings, all accepted) · **Owner approval:** 2026-12-24 ("Approve spec 021") ·
 **Gates needed:** G-push and G-deploy (both given by the owner 2026-12-24, for this change).
 **Related:** spec 015 R3 and R9 (the Email link, replaced here); specs 017 to 019 (the new site, not deployed); critique
 [`spec-021-critique-codex.md`](../../review/spec-021-critique-codex.md).
