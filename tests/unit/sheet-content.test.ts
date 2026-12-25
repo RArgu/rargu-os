@@ -20,7 +20,7 @@ const root = resolve(import.meta.dirname, "../..");
 const projects = join(root, "content/projects");
 
 describe("R11.a card HTML from identity.json", () => {
-  it("hides the name, title and tagline; links and Email parts are there", async () => {
+  it("hides the name, title and tagline; links are there, no Email link", async () => {
     const out = (await build({
       configFile: false,
       logLevel: "silent",
@@ -28,7 +28,6 @@ describe("R11.a card HTML from identity.json", () => {
       plugins: [
         sheetContent({
           identity: join(root, "tests/fixtures/sheet-content/identity.json"),
-          emailFile: join(root, "tests/fixtures/sheet-content/email.json"),
         }),
         // the sheet entry imports the Castle Wars frame data (005) and,
         // lazily, the app host's resource table (002)
@@ -51,21 +50,9 @@ describe("R11.a card HTML from identity.json", () => {
     expect(src).not.toMatch(/On this sheet|Drag the paper/);
     expect(src).toContain('href="https://github.com/test"');
     expect(src).toContain('href="https://linkedin.com/in/test"');
-    // 015 R3: two parts, never the address; hidden until src/sheet/email.ts
-    expect(src).toMatch(
-      /<a data-mail data-u="test" data-d="example.invalid" class="btn" hidden>Email<\/a>/,
-    );
-    expect(src).not.toContain("test@example.invalid");
+    // 021 R1
+    expect(src).not.toMatch(/data-mail|mailto:|>Email</);
     expect(src).not.toContain('id="copy"');
-  });
-
-  it("shows no Email link when the local email file is missing", async () => {
-    const src = await buildSheet({
-      identity: join(root, "tests/fixtures/sheet-content/identity.json"),
-      emailFile: join(tmpdir(), "no-such-015-email.json"),
-    });
-    expect(src).toContain('class="btn primary"');
-    expect(src).not.toContain("data-mail");
   });
 });
 
@@ -243,7 +230,6 @@ describe("R7 / R14 window HTML", () => {
     );
     const src = await buildSheet({
       projects: dir,
-      emailFile: join(root, "tests/fixtures/sheet-content/email.json"),
     });
     expect(src.match(/<section class="sheet-win"/g)).toHaveLength(9);
     expect(src).toContain("transform:translate(360px, 100px)");

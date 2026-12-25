@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { EMAIL_FILE, readEmail } from "../scripts/email-parts.ts";
 import { esc, siteHead } from "../scripts/site-identity.ts";
 import {
   chipColours,
@@ -109,11 +108,7 @@ type Project = ReturnType<typeof loadProjects>[number];
 type Tints = ReturnType<typeof chipColours>;
 const ext = 'target="_blank" rel="noopener"';
 
-function panel(
-  list: Project[],
-  links: { github: string; linkedin: string },
-  mail: string,
-) {
+function panel(list: Project[], links: { github: string; linkedin: string }) {
   for (const key of ["github", "linkedin"] as const) {
     if (!isWeb(links?.[key]))
       throw new Error(`identity.json: bad or missing "links.${key}"`);
@@ -134,7 +129,6 @@ function panel(
           <a class="primary" href="/resume" ${ext}>Resume ↗</a>
           <a href="${esc(links.github)}" ${ext}>GitHub</a>
           <a href="${esc(links.linkedin)}" ${ext}>LinkedIn</a>
-          ${mail}
         </div>
         <nav class="index" aria-label="Go to">${go.join("")}</nav>
         <div class="index"><h2>Quick tools</h2><div class="apps">${tools.join("")}</div></div>`;
@@ -313,12 +307,8 @@ export function buildPage() {
     readFileSync(join(content, "identity.json"), "utf8"),
   );
   const html = readFileSync(join(site, "page.html"), "utf8");
-  const parts = readEmail(process.env.DPOS_EMAIL ?? EMAIL_FILE);
-  const mail = parts
-    ? `<a data-mail data-u="${esc(parts[0])}" data-d="${esc(parts[1])}" hidden>Email</a>`
-    : "";
   return siteHead(html, identity)
-    .replace("<!-- panel -->", () => panel(list, identity.links, mail))
+    .replace("<!-- panel -->", () => panel(list, identity.links))
     .replace("<!-- windows -->", () => windows(list, tints));
 }
 

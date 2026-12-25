@@ -1,8 +1,9 @@
 // Spec 015 R2.b on the phone: at 390 × 844 and 320 × 568, light and dark, the
 // folded bar and the opened panel fit the screen width, with no wrapped
-// project item or button; R4.b: the open panel's links are a 2 x 2 grid.
+// project item or button; R4.b: the open panel's links are Resume over GitHub and LinkedIn (021 R2).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers";
+import { expectLinks } from "./card-links";
 import { sheet } from "./sheet-base";
 
 const fit = (page: Page) =>
@@ -66,7 +67,9 @@ for (const [w, h] of [
       for (const state of ["folded", "open"]) {
         if (state === "open") {
           await toggle.tap();
-          await expect(page.locator("#card a[data-mail]")).toBeVisible();
+          await expect(
+            page.locator("#card .cta a", { hasText: "LinkedIn" }),
+          ).toBeVisible();
         }
         const f = await fit(page);
         expect(f.left, state).toBeGreaterThanOrEqual(0);
@@ -74,21 +77,7 @@ for (const [w, h] of [
         expect(f.scroll, state).toBeLessThanOrEqual(0);
         expect(f.wrapped, state).toEqual([]);
         if (state === "open") {
-          const [a, b, c, d] = f.cta;
-          expect(f.cta.map((x) => x.t)).toEqual([
-            "Resume ↗",
-            "GitHub",
-            "LinkedIn",
-            "Email",
-          ]);
-          expect(
-            Math.abs(a.top - b.top) + Math.abs(c.top - d.top),
-          ).toBeLessThanOrEqual(1);
-          expect(c.top).toBeGreaterThan(a.top);
-          expect(
-            Math.abs(a.left - c.left) + Math.abs(b.left - d.left),
-          ).toBeLessThanOrEqual(1);
-          for (const x of f.cta) expect(x.w, x.t).toBeCloseTo(a.w, 0);
+          expectLinks(f.cta);
         }
       }
     });

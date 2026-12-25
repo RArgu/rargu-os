@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { checkBuild, checkEmail, checkSize } from "../../../site/checks.ts";
@@ -22,33 +22,34 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "site checks "));
   dir = join(root, "dist-site");
   mkdirSync(join(dir, "assets"), { recursive: true });
-  vi.stubEnv(
-    "DPOS_EMAIL",
-    resolve(import.meta.dirname, "../../fixtures/sheet-content/email.json"),
-  );
 });
 
 afterEach(() => {
-  vi.unstubAllEnvs();
   rmSync(root, { recursive: true });
 });
 
 it.each(["@", "&#64;", "&#x40;", "%40"])(
   "R4.a reports every file with %s in the address",
   (at) => {
-    const leak = `test${at}example.invalid`;
+    const file = join(root, "email.json");
+    writeFileSync(file, '{"emailParts":["a.person","example.invalid"]}');
+    const leak = `a.person${at}example.invalid`;
     writeFileSync(join(dir, "index.html"), leak);
     writeFileSync(join(dir, "assets", "image.bin"), leak);
-    expect(() => checkEmail(dir)).toThrow(/image\.bin/);
-    expect(() => checkEmail(dir)).toThrow(/index\.html/);
-    expect(() => checkEmail(dir)).not.toThrow(/test.*example\.invalid/);
-    expect(() => checkBuild(root)).toThrow(/email LEAK/);
-    expect(existsSync(dir)).toBe(false);
+    expect(() => checkEmail(dir, file)).toThrow(/image\.bin/);
+    expect(() => checkEmail(dir, file)).toThrow(/index\.html/);
+    expect(() => checkEmail(dir, file)).not.toThrow(/a\.person/);
   },
 );
 
+it("021 R1 rejects and removes a build with an email link", () => {
+  writeFileSync(join(dir, "index.html"), '<a href="mailto:x@y.invalid">');
+  expect(() => checkBuild(root)).toThrow(/email LEAK/);
+  expect(existsSync(dir)).toBe(false);
+});
+
 it("R4.a keeps the rejection and reports a cleanup failure", () => {
-  writeFileSync(join(dir, "index.html"), "test@example.invalid");
+  writeFileSync(join(dir, "index.html"), "mailto:test@example.invalid");
   const remove = vi.fn(() => {
     throw new Error("EBUSY");
   });

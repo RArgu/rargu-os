@@ -10,8 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { JSDOM } from "jsdom";
 import ts from "typescript";
-import { addressFrom, scan } from "../scripts/check-no-email.ts";
-import { EMAIL_FILE } from "../scripts/email-parts.ts";
+import { findLeaks } from "../scripts/check-no-email.ts";
 import { demoEntries } from "./demo-entries.ts";
 
 function linkDemos(dir: string) {
@@ -41,14 +40,8 @@ function linkDemos(dir: string) {
   rmSync(file);
 }
 
-export function checkEmail(dir: string) {
-  const file = process.env.DPOS_EMAIL ?? EMAIL_FILE;
-  if (!existsSync(file)) return;
-  const address = addressFrom(file);
-  const needles = ["@", "&#64;", "&#x40;", "%40"].map((at) =>
-    address.replace("@", at),
-  );
-  const hits = scan([dir], ...needles);
+export function checkEmail(dir: string, emailFile?: string) {
+  const hits = findLeaks([dir], emailFile);
   if (hits.length) throw new Error(`email LEAK in ${hits.join(", ")}`);
 }
 

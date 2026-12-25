@@ -9,7 +9,6 @@ import {
   type Point,
 } from "./camera";
 import { demos } from "./demos";
-import { initMail } from "./email";
 import { expand } from "./expand";
 import { gestures, type Sheet } from "./gestures";
 import { liveAreas } from "./live";
@@ -64,7 +63,6 @@ function measure() {
 }
 
 function start(signal: AbortSignal) {
-  initMail();
   card.classList.add("measuring");
   let view = measure();
   card.classList.remove("measuring");

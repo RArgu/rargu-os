@@ -9,7 +9,9 @@
 //   node scripts/deploy-live.ts --dry-run [--fail=version|live|rollback]
 //   node scripts/deploy-live.ts --deploy    (real: only after the owner's G-deploy)
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { EMAIL_FILE } from "./email-parts.ts";
 import { NEXT_RULES, RULES, probe } from "./routes.ts";
 
 const WORKER = "rargu-devpage";
@@ -331,6 +333,11 @@ async function main(argv: string[]) {
   }
   const fail = argv.find((a) => a.startsWith("--fail="))?.slice(7) as
     "version" | "live" | "rollback" | undefined;
+  // 021 R3: without the file the build cannot look for the owner's address
+  if (!dry && !existsSync(EMAIL_FILE)) {
+    console.error(`Stopped: ${EMAIL_FILE} is missing (leak check).`);
+    process.exit(1);
+  }
   const runner = dry
     ? stubRunner({
         previousId: "00000000-0000-4000-8000-0000000000aa",

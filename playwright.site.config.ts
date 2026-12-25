@@ -20,9 +20,6 @@ export default defineConfig({
   use: { baseURL },
   webServer: {
     command: "npm run site:build && npm run site:preview",
-    env: {
-      DPOS_EMAIL: join("tests", "fixtures", "sheet-content", "email.json"),
-    },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 120_000,

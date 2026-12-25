@@ -817,9 +817,10 @@ test("010 R1.c reduced motion: no lean while held; turned on mid-lean, the lean 
   await open(page, 60);
   await markP(page, "castlesiege", [240, 12]);
   let from = await heldMove(page, [600, 112]);
-  expect((await frames(page, from)).map((p) => p.rot)).toEqual(
-    (await frames(page, from)).map(() => 0),
-  );
+  // read once: a frame can arrive between two reads
+  const held = await frames(page, from);
+  expect(held.length).toBeGreaterThan(0);
+  expect(held.filter((p) => p.rot !== 0)).toEqual([]);
   await page.mouse.up();
   await rest(page, "castlesiege");
   // motion on: lean, then reduced motion turns on during the hold

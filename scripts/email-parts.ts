@@ -1,5 +1,4 @@
-// 015 R9: the one reader of the git-ignored email file, used by the sheet build,
-// the resume build and the leak check. Errors name the file only, never its text.
+// 015 R9, 021: the one reader of the git-ignored email file, used by the leak check. Errors name the file only, never its text.
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 

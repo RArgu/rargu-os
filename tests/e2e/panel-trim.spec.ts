@@ -5,6 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers";
 import { chooseMenu } from "./host-helpers";
+import { expectLinks } from "./card-links";
 import { sheet } from "./sheet-base";
 
 const SIZES: [number, number][] = [
@@ -23,7 +24,9 @@ async function open(page: Page, w: number, h: number, dark: boolean) {
     reducedMotion: "reduce",
   });
   await page.goto(sheet());
-  await expect(page.locator("#card a[data-mail]")).toBeVisible();
+  await expect(
+    page.locator("#card .cta a", { hasText: "LinkedIn" }),
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -124,45 +127,16 @@ const railFacts = (page: Page) =>
     };
   });
 
-/** R4.b: a symmetric 2 x 2 grid: two per row, equal columns, equal widths. */
-function expectGrid(
-  cta: { t: string; top: number; bottom: number; left: number; w: number }[],
-) {
-  expect(cta.map((b) => b.t)).toEqual([
-    "Resume ↗",
-    "GitHub",
-    "LinkedIn",
-    "Email",
-  ]);
-  const [a, b, c, d] = cta;
-  const near = (x: number, y: number) => Math.abs(x - y) <= 0.5;
-  expect(near(a.top, b.top) && near(c.top, d.top), "rows").toBe(true);
-  expect(c.top, "second row below the first").toBeGreaterThanOrEqual(
-    a.bottom - 0.5,
-  );
-  expect(near(a.left, c.left) && near(b.left, d.left), "columns").toBe(true);
-  for (const x of cta) expect(x.w, x.t).toBeCloseTo(a.w, 0);
-}
-
 for (const dark of [false, true]) {
   const theme = dark ? "dark" : "light";
-  test(`015 R2.a, R4.a (${theme}) at 1440 × 900 the panel is 150 px wide, at most 396 px high, links in two rows of two`, async ({
+  test(`015 R2.a, R4.a (${theme}) at 1440 × 900 the panel is 150 px wide, at most 396 px high, Resume over the two other links`, async ({
     page,
   }) => {
     await open(page, 1440, 900, dark);
     const f = await railFacts(page);
     expect(f.w).toBeCloseTo(150, 0);
     expect(f.h).toBeLessThanOrEqual(396);
-    const [resume, github, linkedin, email] = f.cta;
-    expect(f.cta.map((b) => b.t)).toEqual([
-      "Resume ↗",
-      "GitHub",
-      "LinkedIn",
-      "Email",
-    ]);
-    expect(Math.abs(github.top - resume.top)).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(email.top - linkedin.top)).toBeLessThanOrEqual(0.5);
-    expect(linkedin.top).toBeGreaterThanOrEqual(resume.bottom - 0.5);
+    expectLinks(f.cta);
     for (const b of f.cta) expect(b.font, b.t).toBeGreaterThanOrEqual(10);
   });
 
@@ -178,7 +152,7 @@ for (const dark of [false, true]) {
       expect(f.inside, "outside the panel").toEqual([]);
       expect(f.clipped, "clipped text").toEqual([]);
       expect(f.multiLine, "wrapped items or buttons").toEqual([]);
-      expectGrid(f.cta);
+      expectLinks(f.cta);
     });
 }
 
@@ -235,20 +209,6 @@ test.describe("without JavaScript", () => {
     expect(list).toHaveLength(6);
     for (const b of list) expect(b.h, b.win!).toBeLessThanOrEqual(47);
   });
-});
-
-// ---- R9.a ----
-
-test("015 R9.a the test build's Email links use the fixture address only", async ({
-  page,
-}) => {
-  for (const path of [sheet(), "/resume.html"]) {
-    const html = await (await page.request.get(path)).text();
-    const parts = [...html.matchAll(/data-u="([^"]*)" data-d="([^"]*)"/g)];
-    expect(parts.length, path).toBeGreaterThan(0);
-    for (const [, u, d] of parts)
-      expect(`${u}@${d}`, path).toBe("test@example.invalid");
-  }
 });
 
 // ---- R7.a, R7.d ----

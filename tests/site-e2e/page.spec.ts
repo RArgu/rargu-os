@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { loadProjects } from "../../site/build-page.ts";
+import { expectLinks } from "../e2e/card-links";
+import { expectNoContactOnPage } from "../e2e/contact";
 import { expect, test } from "../e2e/helpers";
 
 const root = resolve(import.meta.dirname, "..", "..");
@@ -213,16 +215,35 @@ test("R3.b the head uses the site identity", async ({ page }) => {
   }
 });
 
-test("R4.b Email uses the fixture address at runtime", async ({ page }) => {
-  const { emailParts } = JSON.parse(
-    readFileSync(
-      join(root, "tests", "fixtures", "sheet-content", "email.json"),
-      "utf8",
-    ),
-  );
-  await page.goto("/");
-  const email = page.locator("a[data-mail]");
-  await expect(email).toHaveText("Email");
-  await expect(email).not.toHaveAttribute("hidden");
-  await expect(email).toHaveAttribute("href", `mailto:${emailParts.join("@")}`);
-});
+for (const javaScriptEnabled of [true, false])
+  test.describe(`021 R1, R2 with JavaScript ${javaScriptEnabled}`, () => {
+    test.use({ javaScriptEnabled });
+    test("three links, Resume over the others; no contact details", async ({
+      page,
+    }) => {
+      const size = page.viewportSize()!;
+      // 021 R2: also a short desktop and the smallest phone
+      const extra = { 1280: [1280, 500], 360: [320, 568] }[size.width];
+      for (const [width, height] of [
+        [size.width, size.height],
+        ...(extra ? [extra] : []),
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto("/");
+        const toggle = page.locator(".railtoggle");
+        if (await toggle.isVisible()) await toggle.click();
+        const links = page.locator(".cta a");
+        await expect(links.last()).toBeVisible();
+        const boxes = await links.evaluateAll((els) =>
+          els.map((e) => {
+            const { top, left, width } = e.getBoundingClientRect();
+            return { t: e.textContent!.trim(), top, left, w: width };
+          }),
+        );
+        expectLinks(boxes);
+        expect(boxes[0].left).toBeGreaterThanOrEqual(0);
+        expect(boxes[0].left + boxes[0].w).toBeLessThanOrEqual(width);
+        await expectNoContactOnPage(page);
+      }
+    });
+  });

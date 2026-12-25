@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { URL as NodeURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -532,10 +532,6 @@ describe("host-window.test.ts — main window", () => {
 // checks.test.ts — counts each initial file once, including static imports and preloads.
 it("019 R15 checks 45 KiB per app, independent of the sheet and lazy imports", () => {
   vi.stubGlobal("URL", NodeURL);
-  vi.stubEnv(
-    "DPOS_EMAIL",
-    resolve(import.meta.dirname, "../../fixtures/sheet-content/email.json"),
-  );
   const root = mkdtempSync(join(tmpdir(), "app size "));
   const dir = join(root, "dist-site");
   const app = join(dir, "apps", "notes");

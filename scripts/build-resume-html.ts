@@ -3,7 +3,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseFrontmatter, renderMarkdown } from "../src/apps/resume/doc.ts";
-import { readEmail } from "./email-parts.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const contentDir = process.env.DPOS_CONTENT ?? join(root, "content");
@@ -32,16 +31,6 @@ const esc = (s: string): string =>
     .replace(/"/g, "&quot;");
 const { body } = parseFrontmatter(md);
 const doc = renderMarkdown(body);
-// 015 R3: the address is not in resume.md or in the page. {{email}} becomes an
-// Email link that src/sheet/email-init.ts fills in (the text shows the address)
-const parts = readEmail(
-  process.env.DPOS_EMAIL ?? join(contentDir, "private/email.local.json"),
-);
-// the token carries its " · " separator; no local file: no link, no separator
-const mail = parts
-  ? `<a data-mail="show" data-u="${esc(parts[0])}" data-d="${esc(parts[1])}" hidden>Email</a><noscript>Email needs JavaScript</noscript> · `
-  : "";
-doc.html = doc.html.replace(/\{\{email\}\}/g, () => mail);
 const title = `${doc.title ?? identity.name ?? "Resume"} - Resume`;
 const description = identity.tagline ?? identity.title ?? "Resume";
 
@@ -67,7 +56,6 @@ const html = `<!doctype html>
     <main>
 ${doc.html.replace(/<img data-src=/g, "<img src=")}
     </main>
-    <script type="module" src="/src/sheet/email-init.ts"></script>
   </body>
 </html>
 `;

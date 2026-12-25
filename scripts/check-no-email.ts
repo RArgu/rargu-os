@@ -1,7 +1,8 @@
-// 015 R3.a: fail when the public email is in the built site or the README.
-// Usage: node scripts/check-no-email.ts dist README.md [--tracked] [--email path]
-// The address comes from content/private/email.local.json (git-ignored). No file:
-// nothing to check. --tracked also scans every file git tracks, and the local part.
+// 021 R1, R3: fail when the owner's email, an email link or a phone link is in the
+// built site. Usage: node scripts/check-no-email.ts dist README.md [--tracked] [--email path]
+// The address comes from content/private/email.local.json (git-ignored). Its local
+// part alone is a leak, so split or encoded addresses are found too. No file: only
+// the link check runs. --tracked also looks for the local part in every tracked file.
 // Prints `clean`, or `LEAK` with file names, or `ERROR` (exit 1). The address
 // is never printed. A read error is an error, not `clean`.
 import { execFileSync } from "node:child_process";
@@ -32,23 +33,38 @@ export function scan(paths: string[], ...needles: string[]): string[] {
   });
 }
 
-/** 015 R3.a, R9.a: a Vite plugin that runs the scan on every build. The real
- * address must not be in the output; a test build (`fixture: true`) must not
- * hold its local part either (its links use the fake address). */
-export function noEmailLeak({
-  fixture = false,
-  emailFile = EMAIL_FILE,
-} = {}): Plugin {
+/** 021 R1, R3: files under `paths` with the local part of the address, or HTML
+ * and JSON files with an email or phone link. (Scripts may name `mailto:`: the
+ * apps' link filter does.) */
+export function findLeaks(paths: string[], emailFile = EMAIL_FILE): string[] {
+  const links = paths
+    .flatMap(files)
+    .filter(
+      (f) =>
+        /\.(html|json)$/i.test(f) &&
+        /data-mail|mailto:|\btel:/i.test(readFileSync(f, "utf8")),
+    );
+  const local = existsSync(emailFile)
+    ? scan(paths, addressFrom(emailFile).split("@")[0])
+    : [];
+  return [...new Set([...links, ...local])];
+}
+
+/** A Vite plugin that runs the check on every build. */
+export function noEmailLeak({ emailFile = EMAIL_FILE } = {}): Plugin {
   let outDir = "dist";
+  let write = true;
   return {
     name: "no-email-leak",
     apply: "build",
-    configResolved: (c) => void (outDir = resolve(c.root, c.build.outDir)),
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+      write = c.build.write !== false;
+    },
     closeBundle() {
-      if (!existsSync(emailFile)) return;
-      const address = addressFrom(emailFile);
-      const needles = fixture ? [address, address.split("@")[0]] : [address];
-      const hits = scan([outDir], ...needles);
+      // an in-memory build (a unit test) leaves an older build on the disk
+      if (!write) return;
+      const hits = findLeaks([outDir], emailFile);
       if (hits.length)
         throw new Error(
           `email LEAK in ${hits.length} built file(s): ${hits.join(", ")}`,
@@ -71,30 +87,25 @@ if (
     const tracked = args.includes("--tracked");
     const paths = args.filter((a) => a !== "--tracked");
     if (!tracked && !paths.length) throw new Error("no paths given");
-    if (!existsSync(emailPath)) {
-      console.log("clean (no local email file: nothing to look for)");
-      process.exit(0);
+    const hits = findLeaks(
+      paths.map((a) => resolve(a)),
+      emailPath,
+    );
+    const known = existsSync(emailPath);
+    if (tracked && !known) throw new Error("--tracked needs the email file");
+    if (tracked) {
+      const list = execFileSync("git", ["ls-files"], { encoding: "utf8" })
+        .split("\n")
+        .filter((f) => f && existsSync(f));
+      hits.push(...scan(list, addressFrom(emailPath).split("@")[0]));
     }
-    const address = addressFrom(emailPath);
-    const local = address.split("@")[0];
-    const list = tracked
-      ? execFileSync("git", ["ls-files"], { encoding: "utf8" })
-          .split("\n")
-          .filter((f) => f && existsSync(f))
-      : [];
-    const hits = [
-      ...scan(
-        paths.map((a) => resolve(a)),
-        address,
-      ),
-      // tracked files: the address and its local part
-      ...scan(list, address, local),
-    ];
     if (hits.length) {
       console.log(`LEAK in ${hits.length} file(s):\n${hits.join("\n")}`);
       process.exit(1);
     }
-    console.log("clean");
+    console.log(
+      known ? "clean" : "clean (links only: no local email file to compare)",
+    );
   } catch (e) {
     console.log(`ERROR ${(e as Error).message}`);
     process.exit(1);

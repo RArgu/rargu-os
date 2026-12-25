@@ -748,6 +748,7 @@ html.sheet,
   white-space: nowrap;
 }
 .cta a.primary {
+  grid-column: 1 / -1;
   background: var(--accent);
   color: var(--title-ink);
 }

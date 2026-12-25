@@ -473,12 +473,14 @@ button {
   margin: 0;
   font-size: 15px;
 }
-/* 015 (owner 2026-10-28): the links are a symmetric 2 x 2 grid of equal
-   buttons, Resume and GitHub on top, LinkedIn and Email below */
+/* 021: Resume across both columns, GitHub and LinkedIn below it */
 .cta {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+.cta .primary {
+  grid-column: 1 / -1;
 }
 .cta .btn:where(:not(.host-root *)) {
   justify-content: center;
@@ -522,11 +524,6 @@ button {
 }
 #reset {
   align-self: flex-start;
-}
-.email {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  user-select: all;
 }
 .index {
   display: flex;
@@ -686,10 +683,6 @@ button {
     width: 24px;
     height: 24px;
   }
-}
-/* the Email link is shown by src/sheet/email.ts; .btn would override [hidden] */
-a[data-mail][hidden] {
-  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

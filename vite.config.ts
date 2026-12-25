@@ -69,17 +69,11 @@ export default defineConfig(({ mode }) => ({
     // 013: the e2e build shows fixture write-ups (no real one ships yet)
     sheetContent({
       ...writeups(mode),
-      // 015: the e2e build uses a fake address, never the local file
-      ...(mode === "e2e"
-        ? {
-            emailFile: resolve(root, "tests/fixtures/sheet-content/email.json"),
-          }
-        : {}),
     }),
     // 013 R12: /p/<id>/ for each write-up
     writeupPages(writeups(mode)),
-    // 015 R3.a, R9.a: every build fails on the real address in its output
-    noEmailLeak({ fixture: mode === "e2e" }),
+    // 021 R1, R3: every build fails on an email or phone link or the address
+    noEmailLeak(),
     castlewarsFrames(),
     hostResources(),
     {

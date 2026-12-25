@@ -10,6 +10,7 @@ import {
   idle,
   strayAssets,
 } from "./host-helpers";
+import { expectLinks } from "./card-links";
 import { cfBeacon } from "./cf-beacon";
 import { SHEET, sheet } from "./sheet-base";
 
@@ -89,10 +90,17 @@ test.describe("R3.a card without JavaScript", () => {
       await page.setViewportSize({ width, height });
       await page.goto(sheet());
       const card = page.locator("#card");
-      // 015 R5, R3.c: no name, title or tagline; no Email link without JS
+      // 015 R5, R3.c: no name, title or tagline; 021: no Email link
       for (const text of [identity.name, identity.title, identity.tagline])
         await expect(card.getByText(text, { exact: true })).toHaveCount(0);
-      await expect(card.locator("a[data-mail]")).toBeHidden();
+      expectLinks(
+        await card.locator(".cta a").evaluateAll((els) =>
+          els.map((e) => {
+            const { top, left, width } = e.getBoundingClientRect();
+            return { t: e.textContent!.trim(), top, left, w: width };
+          }),
+        ),
+      );
       const links: [string, string][] = [
         ["Resume", "/resume"],
         ["GitHub", identity.links.github],

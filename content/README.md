@@ -2,7 +2,7 @@
 
 Layout and frontmatter are defined in SPEC.md §11. Everything here is final for v1 except the `TODO(content)` items listed below.
 
-- identity.json   name, handle, title, tagline, email, links, repoUrl, hostname
+- identity.json   name, handle, title, tagline, links, repoUrl, hostname
 - resume.md       full resume; `##` headings become section anchors
 - work/           one Markdown file per role, named YYYY-company.md
 - education/      one Markdown file per degree

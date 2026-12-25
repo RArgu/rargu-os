@@ -1,9 +1,10 @@
-// Spec 001 T6 on desktop: the card's Email link (015 R3), navigation to a
+// Spec 001 T6 on desktop: no contact details (021 R1), navigation to a
 // window's current position (R12), nearest marking (R12.b) and Reset (R13),
 // also with reduced motion (R17). Positions are read from the DOM only.
 import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers";
 import { frame, open as openClock, settle, throwIt } from "./sheet-clock";
+import { expectNoContactOnPage } from "./contact";
 import { sheet } from "./sheet-base";
 
 type Pt = [number, number];
@@ -141,29 +142,21 @@ const atHome = (page: Page) =>
       ),
     );
 
-// ---- 015 R3 ----
+// ---- 021 R1 ----
 
-test("015 R3.b the Email link is built at start-up: href, name, Tab, no page error", async ({
-  page,
-  browserName,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await open(page);
-  const mail = page.locator("#card a[data-mail]");
-  await expect(mail).toBeVisible();
-  await expect(mail).toHaveAccessibleName("Email");
-  // the e2e build uses the fixture address (tests/fixtures/sheet-content)
-  await expect(mail).toHaveAttribute("href", "mailto:test@example.invalid");
-  // the page source (not the DOM) has the parts only
-  const src = await (await page.request.get(page.url())).text();
-  expect(src).not.toContain("test@example.invalid");
-  expect(src).toContain('data-d="example.invalid"');
-  await page.getByRole("link", { name: "LinkedIn" }).focus();
-  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
-  await expect(mail).toBeFocused();
-  expect(errors).toEqual([]);
-});
+for (const path of [sheet(), "/resume"])
+  test(`021 R1 ${path} has no email address, phone number or link to one @live`, async ({
+    page,
+  }) => {
+    const html = await (await page.request.get(path)).text();
+    expect(html).toContain("linkedin.com/in/");
+    expect(html).not.toMatch(/data-mail|mailto:|\btel:/i);
+    await page.goto(path);
+    await expect(
+      page.getByRole("link", { name: "GitHub" }).first(),
+    ).toBeAttached();
+    await expectNoContactOnPage(page);
+  });
 
 // ---- R12 ----
 

@@ -28,7 +28,6 @@ import * as instacad from "./demos/instacad";
 import * as crawler from "./demos/crawler";
 import * as insider from "./demos/insider";
 import { createVisibility } from "./demos/visibility";
-import { initMail } from "./email";
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -94,9 +93,6 @@ for (const w of document.querySelectorAll<HTMLElement>("[data-win]")) {
 $("#vp").addEventListener("focusin", () => {
   if (card.classList.contains("open") && matchMedia(PHONE).matches) fold(false);
 });
-
-// 015 R3: the Email links get their address at start-up (src/sheet/email.ts)
-initMail();
 
 /** 004 R11: a Quick tools icon's activation still to come (startApp). */
 let pending: { w: HTMLElement } | null = null;
